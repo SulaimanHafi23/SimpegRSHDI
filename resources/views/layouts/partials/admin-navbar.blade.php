@@ -130,7 +130,7 @@
                      x-transition
                      class="absolute right-0 z-50 w-48 py-2 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg">
                     <a href="{{ route('profile.show') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                        <i class="mr-2 fas fa-user"></i> Profile Saya
+                        <i class="mr-2 fas fa-user"></i> Profil Saya
                     </a>
                     <a href="{{ route('admin.roles.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                         <i class="mr-2 fas fa-cog"></i> Settings

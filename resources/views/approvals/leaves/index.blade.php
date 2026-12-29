@@ -11,7 +11,7 @@
         icon="fas fa-calendar-times">
         <x-slot:actions>
             {{-- Export Buttons --}}
-            <x-export-buttons :route="route('approvals.leaves.export')" title="Export Persetujuan Cuti">
+            <x-export-buttons :route="route('approvals.leaves.export')" title="Ekspor Persetujuan Cuti">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
                     <select name="status" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
@@ -81,8 +81,8 @@
             name="status"
             label="Status"
             :options="($isManager || auth()->user()->hasRole(['Admin', 'Super Admin', 'admin', 'super admin', 'superadmin'])) ?
-                ['pending' => 'Pending (Menunggu Verifikasi)', 'manager_verified' => 'Telah Diverifikasi', 'approved' => 'Disetujui HR', 'rejected' => 'Ditolak', 'cancelled' => 'Dibatalkan'] :
-                ['manager_verified' => 'Verified (Sudah Diverifikasi Manager)', 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled']"
+                ['pending' => 'Menunggu Verifikasi', 'manager_verified' => 'Telah Diverifikasi', 'approved' => 'Disetujui HR', 'rejected' => 'Ditolak', 'cancelled' => 'Dibatalkan'] :
+                ['manager_verified' => 'Sudah Diverifikasi Manager', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'cancelled' => 'Dibatalkan']"
             :selected="$filters['original_status'] ?? ''"
             placeholder="Semua Status" />
 

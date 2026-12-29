@@ -1,12 +1,12 @@
 @extends('layouts.employee')
 
-@section('title', 'Profile Saya')
+@section('title', 'Profil Saya')
 
 @section('content')
 <div class="space-y-6">
     <!-- Header -->
     <div class="mb-6">
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">Profile Saya</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">Profil Saya</h1>
         <p class="text-gray-600 mt-1">Informasi data pribadi Anda</p>
     </div>
 
@@ -150,12 +150,12 @@
                 <h3 class="text-lg font-semibold text-gray-800 mb-4">Keamanan</h3>
                 <div class="flex items-center justify-between py-3 border-b border-gray-200">
                     <div>
-                        <p class="font-medium text-gray-800">Password</p>
+                        <p class="font-medium text-gray-800">Kata Sandi</p>
                         <p class="text-sm text-gray-600">Terakhir diubah: {{ $user->updated_at->diffForHumans() }}</p>
                     </div>
                     <button onclick="togglePasswordModal()"
                             class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition">
-                        Ubah Password
+                        Ubah Kata Sandi
                     </button>
                 </div>
             </div>
@@ -168,7 +168,7 @@
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full" onclick="event.stopPropagation()">
         <div class="p-6">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-gray-800">Ubah Password</h3>
+                <h3 class="text-xl font-bold text-gray-800">Ubah Kata Sandi</h3>
                 <button onclick="togglePasswordModal()" class="text-gray-500 hover:text-gray-700">
                     <i class="fas fa-times"></i>
                 </button>
@@ -180,7 +180,7 @@
 
                 <div class="mb-4">
                     <label for="current_password" class="block text-sm font-medium text-gray-700 mb-2">
-                        Password Lama <span class="text-red-500">*</span>
+                        Kata Sandi Lama <span class="text-red-500">*</span>
                     </label>
                     <input type="password"
                            name="current_password"
@@ -191,7 +191,7 @@
 
                 <div class="mb-4">
                     <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
-                        Password Baru <span class="text-red-500">*</span>
+                        Kata Sandi Baru <span class="text-red-500">*</span>
                     </label>
                     <input type="password"
                            name="password"
@@ -204,7 +204,7 @@
 
                 <div class="mb-6">
                     <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">
-                        Konfirmasi Password Baru <span class="text-red-500">*</span>
+                        Konfirmasi Kata Sandi Baru <span class="text-red-500">*</span>
                     </label>
                     <input type="password"
                            name="password_confirmation"

@@ -68,7 +68,7 @@
             <div>
                 <h3 class="text-lg font-semibold text-gray-800">
                     <i class="fas fa-download mr-2 text-green-600"></i>
-                    Export Laporan
+                    Ekspor Laporan
                 </h3>
                 <p class="text-sm text-gray-600">Unduh laporan statistik kehadiran dalam format PDF atau Excel</p>
             </div>
@@ -76,12 +76,12 @@
                 <a href="{{ route('admin.attendance.stats.export-pdf', ['worker' => $worker->id, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
                    class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-semibold rounded-lg shadow-lg transition duration-200 transform hover:scale-105">
                     <i class="fas fa-file-pdf mr-2 text-lg"></i>
-                    Export PDF
+                    Ekspor PDF
                 </a>
                 <a href="{{ route('admin.attendance.stats.export-excel', ['worker' => $worker->id, 'date_from' => $dateFrom, 'date_to' => $dateTo]) }}"
                    class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold rounded-lg shadow-lg transition duration-200 transform hover:scale-105">
                     <i class="fas fa-file-excel mr-2 text-lg"></i>
-                    Export Excel
+                    Ekspor Excel
                 </a>
             </div>
         </div>

@@ -32,8 +32,8 @@ class UpdateProfileRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId)
             ],
-            'name' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:20',
+            'name' => ['nullable', 'string', 'max:255', 'no_digits'],
+            'phone' => ['nullable', 'string', 'max:20', 'phone_number_chars'],
             'address' => 'nullable|string|max:500',
             'photo' => 'nullable|image|mimes:jpeg,jpg,png|max:2048',
         ];
@@ -58,7 +58,9 @@ class UpdateProfileRequest extends FormRequest
             'email.max'       => 'Email maksimal 255 karakter.',
             'email.unique'    => 'Email sudah digunakan oleh pengguna lain.',
             'name.max'        => 'Nama maksimal 255 karakter.',
+            'name.no_digits'  => 'Nama tidak boleh mengandung angka.',
             'phone.max'       => 'Nomor telepon maksimal 20 karakter.',
+            'phone.phone_number_chars' => 'Nomor telepon hanya boleh berisi angka, spasi, dan simbol + - ( ).',
             'address.max'     => 'Alamat maksimal 500 karakter.',
             'photo.image'     => 'Foto Profil harus berupa file gambar.',
             'photo.mimes'     => 'Foto Profil hanya mendukung format: jpeg, jpg, png.',

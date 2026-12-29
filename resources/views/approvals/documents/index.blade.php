@@ -10,7 +10,7 @@
                 <i class="fas fa-tasks text-green-600 mr-2"></i>
                 Manajemen & Verifikasi Dokumen
             </h1>
-            <p class="text-gray-600 mt-1">Verifikasi, setujui atau tolak dokumen yang diupload pegawai</p>
+            <p class="text-gray-600 mt-1">Verifikasi, setujui atau tolak dokumen yang diunggah pegawai</p>
             <div class="mt-2 flex items-center gap-2">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                     <i class="fas fa-edit mr-1"></i>
@@ -30,9 +30,9 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
                 <select name="status" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200">
                     <option value="">Semua Status</option>
-                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Menunggu</option>
                     <option value="verified" {{ request('status') == 'verified' ? 'selected' : '' }}>Verified</option>
-                    <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                    <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Ditolak</option>
                 </select>
             </div>
 
@@ -65,7 +65,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div class="bg-white rounded-lg shadow p-6"><div class="flex items-center justify-between"><div><p class="text-sm font-medium text-gray-600">Total Dokumen</p><p class="text-2xl font-bold text-gray-900 mt-1">{{ $totalDocuments }}</p></div><div class="bg-blue-100 rounded-full p-3"><i class="fas fa-folder-open text-blue-600 text-xl"></i></div></div></div>
-        <div class="bg-white rounded-lg shadow p-6"><div class="flex items-center justify-between"><div><p class="text-sm font-medium text-gray-600">Pending</p><p class="text-2xl font-bold text-yellow-600 mt-1">{{ $pendingCount }}</p></div><div class="bg-yellow-100 rounded-full p-3"><i class="fas fa-hourglass-half text-yellow-600 text-xl"></i></div></div></div>
+        <div class="bg-white rounded-lg shadow p-6"><div class="flex items-center justify-between"><div><p class="text-sm font-medium text-gray-600">Menunggu</p><p class="text-2xl font-bold text-yellow-600 mt-1">{{ $pendingCount }}</p></div><div class="bg-yellow-100 rounded-full p-3"><i class="fas fa-hourglass-half text-yellow-600 text-xl"></i></div></div></div>
         <div class="bg-white rounded-lg shadow p-6"><div class="flex items-center justify-between"><div><p class="text-sm font-medium text-gray-600">Terverifikasi</p><p class="text-2xl font-bold text-green-600 mt-1">{{ $verifiedCount }}</p></div><div class="bg-green-100 rounded-full p-3"><i class="fas fa-check-circle text-green-600 text-xl"></i></div></div></div>
         <div class="bg-white rounded-lg shadow p-6"><div class="flex items-center justify-between"><div><p class="text-sm font-medium text-gray-600">Ditolak</p><p class="text-2xl font-bold text-red-600 mt-1">{{ $rejectedCount }}</p></div><div class="bg-red-100 rounded-full p-3"><i class="fas fa-times-circle text-red-600 text-xl"></i></div></div></div>
     </div>
@@ -81,11 +81,11 @@
                         <div class="text-xs text-gray-500">{{ $doc->worker->nip }}@if($doc->worker->department) &bull; {{ $doc->worker->department->name }}@endif</div>
                     </div>
                     @if($doc->status === 'pending')
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Menunggu</span>
                     @elseif($doc->status === 'verified')
                         <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Verified</span>
                     @elseif($doc->status === 'rejected')
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Rejected</span>
+                        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Ditolak</span>
                     @endif
                 </div>
                 <div class="flex items-center justify-between text-xs">
@@ -130,11 +130,11 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $doc->created_at->format('d M Y') }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             @if($doc->status === 'pending')
-                                <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800"><i class="fas fa-clock mr-1"></i>Pending</span>
+                                <span class="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800"><i class="fas fa-clock mr-1"></i>Menunggu</span>
                             @elseif($doc->status === 'verified')
                                 <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800"><i class="fas fa-check mr-1"></i>Verified</span>
                             @elseif($doc->status === 'rejected')
-                                <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800"><i class="fas fa-times mr-1"></i>Rejected</span>
+                                <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800"><i class="fas fa-times mr-1"></i>Ditolak</span>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"><a href="{{ route('approvals.documents.show', $doc->id) }}" class="inline-flex items-center px-3 py-2 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition"><i class="fas fa-eye mr-2"></i>Detail</a></td>

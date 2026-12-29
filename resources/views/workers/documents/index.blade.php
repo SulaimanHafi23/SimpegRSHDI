@@ -45,7 +45,7 @@
         <div class="bg-white rounded-lg shadow-md p-4 sm:p-5">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs sm:text-sm text-gray-600 mb-1">Pending</p>
+                    <p class="text-xs sm:text-sm text-gray-600 mb-1">Menunggu</p>
                     <p class="text-xl sm:text-2xl lg:text-3xl font-bold text-yellow-600">{{ $pendingDocuments }}</p>
                 </div>
                 <div class="p-2 sm:p-3 bg-yellow-100 rounded-full">
@@ -57,7 +57,7 @@
         <div class="bg-white rounded-lg shadow-md p-4 sm:p-5">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs sm:text-sm text-gray-600 mb-1">Expired</p>
+                    <p class="text-xs sm:text-sm text-gray-600 mb-1">Kedaluwarsa</p>
                     <p class="text-xl sm:text-2xl lg:text-3xl font-bold text-red-600">{{ $expiredDocuments }}</p>
                 </div>
                 <div class="p-2 sm:p-3 bg-red-100 rounded-full">
@@ -114,7 +114,7 @@
                         </span>
                         @else
                         <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                            <i class="fas fa-clock mr-1"></i>Pending
+                            <i class="fas fa-clock mr-1"></i>Menunggu
                         </span>
                         @endif
                     </div>
@@ -122,7 +122,7 @@
 
                 @if($document->expired_date)
                 <div class="text-xs {{ $document->is_expired ? 'text-red-600 font-semibold' : 'text-gray-500' }}">
-                    <i class="fas fa-calendar-times mr-1"></i>Expired: {{ \Carbon\Carbon::parse($document->expired_date)->format('d/m/Y') }}
+                    <i class="fas fa-calendar-times mr-1"></i>Kedaluwarsa: {{ \Carbon\Carbon::parse($document->expired_date)->format('d/m/Y') }}
                 </div>
                 @endif
 
@@ -159,7 +159,7 @@
                     <tr>
                         <th class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama Dokumen</th>
                         <th class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden sm:table-cell">Tanggal Upload</th>
-                        <th class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden md:table-cell">Expired</th>
+                        <th class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden md:table-cell">Kedaluwarsa</th>
                         <th class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                         <th class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
                     </tr>
@@ -206,7 +206,7 @@
                             </span>
                             @else
                             <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                <i class="fas fa-clock mr-1"></i>Pending
+                                <i class="fas fa-clock mr-1"></i>Menunggu
                             </span>
                             @endif
                         </td>
@@ -273,7 +273,7 @@
 
                 <div>
                     <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
-                        Tanggal Expired (Jika Ada)
+                        Tanggal Kedaluwarsa (Jika Ada)
                     </label>
                     <input type="date" name="expired_date"
                            class="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">

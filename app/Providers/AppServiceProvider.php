@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\Model;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,6 +24,37 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Validator::extend('no_digits', function ($attribute, $value) {
+            if (! is_scalar($value) && $value !== null) {
+                return false;
+            }
+
+            return preg_match('/\d/u', (string) $value) !== 1;
+        });
+
+        Validator::extend('phone_number_chars', function ($attribute, $value) {
+            if ($value === null || $value === '') {
+                return true;
+            }
+
+            if (! is_scalar($value)) {
+                return false;
+            }
+
+            $value = (string) $value;
+
+            return preg_match('/\d/u', $value) === 1
+                && preg_match('/^[0-9+\-\s()]+$/u', $value) === 1;
+        });
+
+        Validator::replacer('no_digits', function ($message, $attribute) {
+            return str_replace(':attribute', str_replace('_', ' ', $attribute), ':attribute tidak boleh mengandung angka.');
+        });
+
+        Validator::replacer('phone_number_chars', function ($message, $attribute) {
+            return str_replace(':attribute', str_replace('_', ' ', $attribute), ':attribute hanya boleh berisi angka, spasi, dan simbol + - ( ).');
+        });
+
         // Log lazy loading violations instead of throwing exceptions
         // This helps detect N+1 queries without crashing the app
         Model::handleLazyLoadingViolationUsing(function ($model, $relation) {

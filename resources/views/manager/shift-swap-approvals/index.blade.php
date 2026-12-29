@@ -8,7 +8,7 @@
         <x-page-header title="Persetujuan Tukar Shift" description="Kelola permintaan pertukaran shift dari pegawai"
             icon="fas fa-exchange-alt">
             <x-slot name="actions">
-                <x-export-buttons :route="route('manager.shift-swap-approvals.export')" title="Export Tukar Shift">
+                <x-export-buttons :route="route('manager.shift-swap-approvals.export')" title="Ekspor Tukar Shift">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
                         <select name="status"

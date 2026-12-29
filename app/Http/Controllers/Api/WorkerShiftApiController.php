@@ -105,7 +105,7 @@ class WorkerShiftApiController extends Controller
 
             return response()->json($formattedShifts);
         } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed to load shifts'], 500);
+            return response()->json(['error' => 'Gagal memuat data shift'], 500);
         }
     }
 }

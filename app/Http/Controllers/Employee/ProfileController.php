@@ -57,9 +57,11 @@ class ProfileController extends Controller
                 Rule::unique('users', 'email')->ignore($user->id),
                 Rule::unique('workers', 'email')->ignore($worker->id),
             ],
-            'phone_number' => 'nullable|string|max:20',
+            'phone_number' => ['nullable', 'string', 'max:20', 'phone_number_chars'],
             'address' => 'nullable|string',
             'photo' => 'nullable|image|mimes:jpeg,jpg,png|max:2048',
+        ], [
+            'phone_number.phone_number_chars' => 'Nomor telepon hanya boleh berisi angka, spasi, dan simbol + - ( ).',
         ]);
 
         try {
@@ -86,9 +88,9 @@ class ProfileController extends Controller
             $worker->save();
 
             return redirect()->route('employee.profile.show')
-                ->with('success', 'Profile berhasil diperbarui');
+                ->with('success', 'Profil berhasil diperbarui');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal memperbarui profile: ' . $e->getMessage());
+            return back()->with('error', 'Gagal memperbarui profil: ' . $e->getMessage());
         }
     }
 
@@ -106,7 +108,7 @@ class ProfileController extends Controller
 
         // Check current password
         if (!Hash::check($request->current_password, $user->password)) {
-            return back()->with('error', 'Password lama tidak sesuai');
+            return back()->with('error', 'Kata sandi lama tidak sesuai');
         }
 
         try {
@@ -115,9 +117,9 @@ class ProfileController extends Controller
             ]);
 
             return redirect()->route('employee.profile.show')
-                ->with('success', 'Password berhasil diubah');
+                ->with('success', 'Kata sandi berhasil diubah');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal mengubah password: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengubah kata sandi: ' . $e->getMessage());
         }
     }
 }

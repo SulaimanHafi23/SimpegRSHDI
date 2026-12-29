@@ -83,7 +83,7 @@
                     </div>
 
                     <div>
-                        <p class="text-xs text-gray-500">Diupload Pada</p>
+                        <p class="text-xs text-gray-500">Diunggah Pada</p>
                         <p>{{ $document->created_at?->format('d F Y, H:i') }}</p>
                     </div>
 

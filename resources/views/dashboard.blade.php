@@ -118,7 +118,7 @@
                                 @endif
 
                                 <a href="#" class="block p-3 bg-white rounded-lg hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 transition">
-                                    <span class="text-gray-800 font-medium">Profile Saya</span>
+                                    <span class="text-gray-800 font-medium">Profil Saya</span>
                                 </a>
                             </div>
                         </div>

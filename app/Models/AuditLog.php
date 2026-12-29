@@ -119,7 +119,7 @@ class AuditLog extends Model
             'login' => ['variant' => 'primary', 'label' => 'Login', 'icon' => 'fas fa-sign-in-alt'],
             'logout' => ['variant' => 'secondary', 'label' => 'Logout', 'icon' => 'fas fa-sign-out-alt'],
             'imported' => ['variant' => 'info', 'label' => 'Import', 'icon' => 'fas fa-file-import'],
-            'exported' => ['variant' => 'info', 'label' => 'Export', 'icon' => 'fas fa-file-export'],
+            'exported' => ['variant' => 'info', 'label' => 'Ekspor', 'icon' => 'fas fa-file-export'],
             'approved' => ['variant' => 'success', 'label' => 'Disetujui', 'icon' => 'fas fa-check'],
             'rejected' => ['variant' => 'danger', 'label' => 'Ditolak', 'icon' => 'fas fa-times'],
             default => ['variant' => 'secondary', 'label' => ucfirst($this->action), 'icon' => 'fas fa-circle'],

@@ -139,7 +139,7 @@
                         <p class="mt-3 text-sm leading-6 text-emerald-50/78">Gunakan halaman ini untuk memahami aturan penggunaan sistem, perlindungan data, dan alur bantuan ketika pengguna mengalami kendala.</p>
                         <div class="mt-5 flex flex-col gap-3">
                             <a href="{{ route('login') }}" class="primary-button rounded-2xl px-4 py-3 text-center text-sm font-bold transition hover:brightness-105">Masuk ke SIDIA</a>
-                            <a href="{{ route('password.request') }}" class="rounded-2xl border border-white/15 px-4 py-3 text-center text-sm font-semibold text-emerald-50/85 transition hover:border-[#ffd166]/40 hover:text-white">Lupa Password</a>
+                            <a href="{{ route('password.request') }}" class="rounded-2xl border border-white/15 px-4 py-3 text-center text-sm font-semibold text-emerald-50/85 transition hover:border-[#ffd166]/40 hover:text-white">Lupa Kata Sandi</a>
                         </div>
                     </div>
                 </aside>

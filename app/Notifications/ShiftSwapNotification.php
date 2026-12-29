@@ -53,7 +53,7 @@ class ShiftSwapNotification extends Notification
             $mailMessage->action('Lihat Detail', $url);
         } elseif ($this->action === 'manager_approval_needed') {
             $url = route('manager.shift-swap-approvals.index');
-            $mailMessage->action('Review Permintaan', $url);
+            $mailMessage->action('Tinjau Permintaan', $url);
         }
 
         $mailMessage->line('Terima kasih menggunakan sistem SIDIA - Sistem Informasi Darlan Ismail dan Absensi.');

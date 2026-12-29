@@ -10,7 +10,7 @@
         description="Lihat ringkasan dan ekspor data dokumen pegawai"
         icon="fas fa-folder-open">
         <x-slot:actions>
-            <x-export-buttons :route="route('reports.worker-documents.export')" title="Export Dokumen Pegawai" />
+            <x-export-buttons :route="route('reports.worker-documents.export')" title="Ekspor Dokumen Pegawai" />
         </x-slot:actions>
     </x-page-header>
 
@@ -28,7 +28,7 @@
             color="blue" />
 
         <x-stats-card
-            title="Pending"
+            title="Menunggu"
             :value="$pendingCount"
             icon="fas fa-clock"
             color="yellow" />
@@ -76,7 +76,7 @@
             name="status"
             label="Status"
             :options="[
-                'pending' => 'Pending',
+                'pending' => 'Menunggu',
                 'verified' => 'Terverifikasi',
                 'rejected' => 'Ditolak'
             ]"
@@ -150,7 +150,7 @@
                         <x-table.cell>
                             @php
                                 $statusBadges = [
-                                    'pending' => ['variant' => 'warning', 'label' => 'Pending'],
+                                    'pending' => ['variant' => 'warning', 'label' => 'Menunggu'],
                                     'verified' => ['variant' => 'success', 'label' => 'Terverifikasi'],
                                     'rejected' => ['variant' => 'danger', 'label' => 'Ditolak'],
                                 ];

@@ -39,7 +39,7 @@
         <div class="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow duration-200 p-5">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-600 mb-1">Pending</p>
+                    <p class="text-sm font-medium text-gray-600 mb-1">Menunggu</p>
                     <p class="text-2xl font-bold text-yellow-600">{{ $summary['pending'] }}</p>
                 </div>
                 <div class="bg-yellow-100 p-3 rounded-lg">
@@ -123,7 +123,7 @@
                     <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">Semua Status</option>
                         <option value="pending" {{ ($filters['status'] ?? '') == 'pending' ? 'selected' : '' }}>
-                            🕐 Pending
+                            Menunggu
                         </option>
                         <option value="verified" {{ ($filters['status'] ?? '') == 'verified' ? 'selected' : '' }}>
                             ✅ Disetujui
@@ -178,11 +178,18 @@
                     </span>
                 @endif
                 @if(!empty($filters['status']))
+                    @php
+                        $statusLabels = [
+                            'pending' => 'Menunggu',
+                            'verified' => 'Disetujui',
+                            'rejected' => 'Ditolak',
+                        ];
+                    @endphp
                     <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
                         {{ $filters['status'] == 'pending' ? 'bg-yellow-100 text-yellow-800' : '' }}
                         {{ $filters['status'] == 'verified' ? 'bg-green-100 text-green-800' : '' }}
                         {{ $filters['status'] == 'rejected' ? 'bg-red-100 text-red-800' : '' }}">
-                        Status: {{ ucfirst($filters['status']) }}
+                        Status: {{ $statusLabels[$filters['status']] ?? $filters['status'] }}
                         <a href="{{ route('employee.documents.index', array_diff_key(request()->all(), ['status' => ''])) }}"
                            class="ml-2 hover:opacity-75">
                             <i class="fas fa-times"></i>
@@ -220,7 +227,7 @@
                     </div>
                     <div class="flex flex-col items-end gap-1">
                         @if($document->status === 'pending')
-                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Menunggu</span>
                         @elseif($document->status === 'verified')
                             <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Disetujui</span>
                         @else
@@ -307,7 +314,7 @@
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex flex-col items-start gap-1">
                                     @if($document->status === 'pending')
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                                        <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Menunggu</span>
                                     @elseif($document->status === 'verified')
                                         <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Disetujui</span>
                                     @else

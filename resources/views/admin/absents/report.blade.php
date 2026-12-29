@@ -14,7 +14,7 @@
                 <i class="fas fa-print mr-2"></i>Cetak
             </button>
             <a href="#" class="inline-flex items-center justify-center flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg shadow text-xs sm:text-sm">
-                <i class="fas fa-file-excel mr-2"></i>Export
+                <i class="fas fa-file-excel mr-2"></i>Ekspor
             </a>
         </div>
     </div>

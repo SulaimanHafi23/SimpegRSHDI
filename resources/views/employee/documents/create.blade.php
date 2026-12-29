@@ -101,7 +101,7 @@
                         <div class="mt-3 pt-3 border-t border-blue-200">
                             <p class="text-xs text-gray-700">
                                 <i class="fas fa-lightbulb text-yellow-500 mr-1"></i>
-                                <strong>Tip:</strong> Dokumen dengan tanda  sudah pernah diupload. Anda tetap bisa mengupload ulang untuk pembaruan atau perpanjangan.
+                                <strong>Tip:</strong> Dokumen dengan tanda  sudah pernah diunggah. Anda tetap bisa mengunggah ulang untuk pembaruan atau perpanjangan.
                             </p>
                         </div>
                     </div>
@@ -198,7 +198,7 @@
                                 <ul class="list-disc list-inside space-y-1 text-xs" id="status-details"></ul>
                                 <p class="mt-2 text-xs italic">
                                     <i class="fas fa-upload mr-1"></i>
-                                    Anda dapat mengupload dokumen baru untuk pembaruan atau perpanjangan.
+                                    Anda dapat mengunggah dokumen baru untuk pembaruan atau perpanjangan.
                                 </p>
                             </div>
                         </div>
@@ -212,7 +212,7 @@
                     </p>
                     <p class="text-xs text-gray-500">
                         <i class="fas fa-check text-green-600"></i>
-                        Tanda centang () menunjukkan dokumen yang sudah pernah diupload
+                        Tanda centang () menunjukkan dokumen yang sudah pernah diunggah
                     </p>
                 @endif
                 @if($documentTypes->isEmpty())
@@ -513,7 +513,7 @@
             try {
                 const stats = JSON.parse(statsJson);
                 statusDetails.innerHTML = '';
-                if (stats.total) statusDetails.innerHTML += '<li>Total dokumen diupload: <strong>' + stats.total + '</strong></li>';
+                if (stats.total) statusDetails.innerHTML += '<li>Total dokumen diunggah: <strong>' + stats.total + '</strong></li>';
                 if (stats.approved > 0) statusDetails.innerHTML += '<li class="text-green-700"> Terverifikasi: <strong>' + stats.approved + '</strong></li>';
                 if (stats.pending > 0) statusDetails.innerHTML += '<li class="text-yellow-700"> Menunggu verifikasi: <strong>' + stats.pending + '</strong></li>';
                 if (stats.rejected > 0) statusDetails.innerHTML += '<li class="text-red-700"> Ditolak: <strong>' + stats.rejected + '</strong></li>';
@@ -567,7 +567,7 @@
 
     document.querySelector('form').addEventListener('submit', function(e) {
         if (documentTypeSelect.value === '') { e.preventDefault(); window.showWarningAlert('Validasi', 'Pilih jenis dokumen terlebih dahulu!'); return; }
-        if (fileInput.files.length === 0) { e.preventDefault(); window.showWarningAlert('Validasi', 'Pilih file dokumen yang akan diupload!'); return; }
+        if (fileInput.files.length === 0) { e.preventDefault(); window.showWarningAlert('Validasi', 'Pilih file dokumen yang akan diunggah!'); return; }
     });
 })();
 </script>

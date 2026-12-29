@@ -1,4 +1,4 @@
-@props(['route', 'title' => 'Export Data', 'formats' => ['pdf', 'excel', 'csv'], 'showDateRange' => true])
+@props(['route', 'title' => 'Ekspor Data', 'formats' => ['pdf', 'excel', 'csv'], 'showDateRange' => true])
 
 {{-- Export Buttons Inline + Filter Modal --}}
 <div x-data="{
@@ -138,7 +138,7 @@
                     @if($showDateRange)
                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2">
                         <i class="fas fa-info-circle text-amber-500 mt-0.5"></i>
-                        <p class="text-xs text-amber-700">Kosongkan tanggal untuk mengexport semua data. Isi tanggal untuk memfilter berdasarkan periode tertentu.</p>
+                        <p class="text-xs text-amber-700">Kosongkan tanggal untuk mengekspor semua data. Isi tanggal untuk memfilter berdasarkan periode tertentu.</p>
                     </div>
                     @endif
 
@@ -160,7 +160,7 @@
                                     }"
                                 >
                             <i class="fas fa-download mr-2"></i>
-                            Export <span x-text="exportFormat.toUpperCase()"></span>
+                            Ekspor <span x-text="exportFormat.toUpperCase()"></span>
                         </button>
                     </div>
                 </form>

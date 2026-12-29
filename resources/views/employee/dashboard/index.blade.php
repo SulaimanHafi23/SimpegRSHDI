@@ -375,7 +375,7 @@
                         @if($activity['status'] === 'success')
                             <i class="fas fa-check-circle mr-1"></i> OK
                         @elseif($activity['status'] === 'pending')
-                            <i class="fas fa-hourglass-half mr-1"></i> Pending
+                            <i class="fas fa-hourglass-half mr-1"></i> Menunggu
                         @elseif($activity['status'] === 'late')
                             <i class="fas fa-exclamation-triangle mr-1"></i> Terlambat
                         @endif
@@ -550,7 +550,7 @@ document.addEventListener('DOMContentLoaded', function() {
         new Chart(leaveCtx, {
             type: 'doughnut',
             data: {
-                labels: ['Pending', 'Disetujui', 'Ditolak'],
+                labels: ['Menunggu', 'Disetujui', 'Ditolak'],
                 datasets: [{
                     data: [
                         leaveSummary.pending || 0,

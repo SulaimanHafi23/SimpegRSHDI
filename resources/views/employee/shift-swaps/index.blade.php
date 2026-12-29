@@ -15,7 +15,7 @@
                     <p class="mt-2 text-green-100">Kelola permintaan tukar shift dengan rekan kerja Anda</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <x-export-buttons :route="route('employee.shift-swaps.export')" title="Export Tukar Shift">
+                    <x-export-buttons :route="route('employee.shift-swaps.export')" title="Ekspor Tukar Shift">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Partner / Rekan</label>
                             <select name="partner_id"
@@ -208,7 +208,7 @@
                 @elseif(($summary['open_requests'] ?? 0) == 0)
                     <div x-show="filter === 'open'" class="bg-gray-50 rounded-lg p-8 text-center">
                         <i class="fas fa-bullhorn text-gray-300 text-4xl mb-3"></i>
-                        <p class="text-gray-500">Tidak ada open request dari rekan kerja saat ini</p>
+                        <p class="text-gray-500">Tidak ada permintaan terbuka dari rekan kerja saat ini</p>
                     </div>
                 @endif
             </div>

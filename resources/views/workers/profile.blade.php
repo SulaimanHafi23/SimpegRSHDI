@@ -1,13 +1,13 @@
 @extends('layouts.workers')
 
-@section('title', 'Profile Saya')
+@section('title', 'Profil Saya')
 
 @section('content')
 <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
     <!-- Header -->
     <div class="mb-6">
-        <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800">Profile Saya</h1>
-        <p class="mt-2 text-sm text-gray-600">Kelola informasi profile dan keamanan akun Anda</p>
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800">Profil Saya</h1>
+        <p class="mt-2 text-sm text-gray-600">Kelola informasi profil dan keamanan akun Anda</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -202,7 +202,7 @@
             <!-- Change Password Form -->
             <div class="bg-white rounded-lg shadow-md p-6">
                 <h2 class="text-xl font-bold text-gray-800 mb-4">
-                    <i class="fas fa-lock text-yellow-600 mr-2"></i>Ubah Password
+                    <i class="fas fa-lock text-yellow-600 mr-2"></i>Ubah Kata Sandi
                 </h2>
 
                 <form action="{{ route('profile.update-password') }}" method="POST">
@@ -213,7 +213,7 @@
                         <!-- Current Password -->
                         <div>
                             <label for="current_password" class="block text-sm font-medium text-gray-700 mb-1">
-                                Password Saat Ini <span class="text-red-500">*</span>
+                                Kata Sandi Saat Ini <span class="text-red-500">*</span>
                             </label>
                             <input type="password" name="current_password" id="current_password"
                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
@@ -226,7 +226,7 @@
                         <!-- New Password -->
                         <div>
                             <label for="password" class="block text-sm font-medium text-gray-700 mb-1">
-                                Password Baru <span class="text-red-500">*</span>
+                                Kata Sandi Baru <span class="text-red-500">*</span>
                             </label>
                             <input type="password" name="password" id="password"
                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
@@ -240,7 +240,7 @@
                         <!-- Confirm Password -->
                         <div>
                             <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1">
-                                Konfirmasi Password Baru <span class="text-red-500">*</span>
+                                Konfirmasi Kata Sandi Baru <span class="text-red-500">*</span>
                             </label>
                             <input type="password" name="password_confirmation" id="password_confirmation"
                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
@@ -260,7 +260,7 @@
                             </button>
                             <button type="submit"
                                     class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition">
-                                <i class="fas fa-key mr-2"></i>Ubah Password
+                                <i class="fas fa-key mr-2"></i>Ubah Kata Sandi
                             </button>
                         </div>
                     </div>

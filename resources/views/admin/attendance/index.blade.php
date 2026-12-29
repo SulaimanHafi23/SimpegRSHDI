@@ -43,7 +43,7 @@
             <!-- <div class="relative inline-block text-left" x-data="{ open: false }">
                 <button @click="open = !open" type="button" class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition duration-200 shadow-md">
                     <i class="fas fa-download mr-2"></i>
-                    Export Data
+                    Ekspor Data
                     <i class="fas fa-chevron-down ml-2 text-xs"></i>
                 </button>
 phpinfo() di browser
@@ -52,22 +52,22 @@ phpinfo() di browser
                         <a href="{{ route('admin.attendance.export', array_merge(request()->all(), ['format' => 'pdf'])) }}" class="group flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-red-50 hover:text-red-700">
                             <i class="fas fa-file-pdf mr-3 text-red-500 group-hover:text-red-700"></i>
                             <div>
-                                <div class="font-medium">Export PDF</div>
+                                <div class="font-medium">Ekspor PDF</div>
                                 <div class="text-xs text-gray-500">Format dokumen cetak</div>
                             </div>
                         </a>
                         <a href="{{ route('admin.attendance.export', array_merge(request()->all(), ['format' => 'excel'])) }}" class="group flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700">
                             <i class="fas fa-file-excel mr-3 text-green-500 group-hover:text-green-700"></i>
                             <div>
-                                <div class="font-medium">Export Excel</div>
+                                <div class="font-medium">Ekspor Excel</div>
                                 <div class="text-xs text-gray-500">Format spreadsheet</div>
                             </div>
                         </a>
                         <a href="{{ route('admin.attendance.export', array_merge(request()->all(), ['format' => 'csv'])) }}" class="group flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700">
                             <i class="fas fa-file-csv mr-3 text-blue-500 group-hover:text-blue-700"></i>
                             <div>
-                                <div class="font-medium">Export CSV</div>
-                                <div class="text-xs text-gray-500">Format comma separated</div>
+                                <div class="font-medium">Ekspor CSV</div>
+                                <div class="text-xs text-gray-500">Format nilai yang dipisahkan koma</div>
                             </div>
                         </a>
                     </div>
@@ -290,7 +290,7 @@ phpinfo() di browser
                     <div class="relative inline-block text-left" x-data="{ openExport: false }">
                         <button @click="openExport = !openExport" type="button" class="inline-flex items-center px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition duration-200 shadow-sm">
                             <i class="fas fa-download mr-2"></i>
-                            Export
+                            Ekspor
                             <i class="fas fa-chevron-down ml-2 text-xs"></i>
                         </button>
 
@@ -300,7 +300,7 @@ phpinfo() di browser
                                    class="group flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-red-50 hover:text-red-700">
                                     <i class="fas fa-file-pdf mr-3 text-red-500 group-hover:text-red-700"></i>
                                     <div>
-                                        <div class="font-medium">Export PDF</div>
+                                        <div class="font-medium">Ekspor PDF</div>
                                         <div class="text-xs text-gray-500">Laporan detail</div>
                                     </div>
                                 </a>
@@ -308,7 +308,7 @@ phpinfo() di browser
                                    class="group flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700">
                                     <i class="fas fa-file-excel mr-3 text-green-500 group-hover:text-green-700"></i>
                                     <div>
-                                        <div class="font-medium">Export Excel</div>
+                                        <div class="font-medium">Ekspor Excel</div>
                                         <div class="text-xs text-gray-500">Format spreadsheet</div>
                                     </div>
                                 </a>

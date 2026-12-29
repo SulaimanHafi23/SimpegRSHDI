@@ -102,7 +102,7 @@ class BusinessTripController extends Controller
         $trip = BusinessTrip::with(['worker.user', 'worker.department', 'approvedBy', 'manager'])->findOrFail($id);
 
         if ($trip->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat perjalanan dinas ini.');
         }
 
         return view('employee.business-trips.show', compact('trip', 'worker'));
@@ -115,11 +115,11 @@ class BusinessTripController extends Controller
         $trip = BusinessTrip::findOrFail($id);
 
         if ($trip->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk mengubah perjalanan dinas ini.');
         }
 
         if ($trip->status !== 'pending') {
-            return back()->with('error', 'Hanya permohonan pending yang dapat dibatalkan.');
+            return back()->with('error', 'Hanya permohonan yang masih menunggu persetujuan yang dapat dibatalkan.');
         }
 
         $trip->update(['status' => 'cancelled']);

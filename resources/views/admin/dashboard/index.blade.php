@@ -65,7 +65,7 @@
                     </table>
                 </div>
                 @if($pendingCheckouts->count() > 10)
-                    <p class="text-xs text-yellow-700 mt-2">Menampilkan 10 teratas dari {{ $pendingCheckouts->count() }} pending checkout.</p>
+                    <p class="text-xs text-yellow-700 mt-2">Menampilkan 10 teratas dari {{ $pendingCheckouts->count() }} pegawai yang belum check-out.</p>
                 @endif
             </div>
         </div>
@@ -198,7 +198,7 @@
                                 </span>
                             @else
                                 <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                    <i class="fas fa-clock mr-1"></i>Pending
+                                    <i class="fas fa-clock mr-1"></i>Menunggu
                                 </span>
                             @endif
                         </div>
@@ -214,50 +214,6 @@
 
     </div>
 
-    {{-- Quick Actions --}}
-    <x-card title="Aksi Cepat">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('worker.manage'))
-                <x-button
-                    variant="primary"
-                    icon="fas fa-user-plus"
-                    onclick="window.location.href='{{ route('admin.workers.create') }}'"
-                    class="w-full justify-center">
-                    Tambah Pegawai
-                </x-button>
-            @endif
-
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('attendance.manage'))
-                <x-button
-                    variant="success"
-                    icon="fas fa-clipboard-check"
-                    onclick="window.location.href='{{ route('admin.attendance.create') }}'"
-                    class="w-full justify-center">
-                    Input Absensi
-                </x-button>
-            @endif
-
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('report.view'))
-                <x-button
-                    variant="warning"
-                    icon="fas fa-chart-bar"
-                    onclick="window.location.href='{{ route('admin.attendance.report.monthly') }}'"
-                    class="w-full justify-center">
-                    Laporan Absensi
-                </x-button>
-            @endif
-
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('leave.manage') || auth()->user()->can('leave.approve'))
-                <x-button
-                    variant="secondary"
-                    icon="fas fa-tasks"
-                    onclick="window.location.href='{{ route('admin.leave.index') }}'"
-                    class="w-full justify-center">
-                    Kelola Cuti
-                </x-button>
-            @endif
-        </div>
-    </x-card>
 </div>
 
 @push('scripts')

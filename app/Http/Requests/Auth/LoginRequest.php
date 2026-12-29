@@ -43,9 +43,9 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'login.required' => 'Username atau email harus diisi.',
-            'password.required' => 'Password harus diisi.',
-            'remember_me.boolean' => 'Remember me harus berupa true atau false.',
+            'login.required' => 'Nama pengguna atau email harus diisi.',
+            'password.required' => 'Kata sandi harus diisi.',
+            'remember_me.boolean' => 'Pilihan ingat saya harus bernilai benar atau salah.',
         ];
     }
 
@@ -55,9 +55,9 @@ class LoginRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'login' => 'username atau email',
-            'password' => 'password',
-            'remember_me' => 'remember me',
+            'login' => 'nama pengguna atau email',
+            'password' => 'kata sandi',
+            'remember_me' => 'ingat saya',
         ];
     }
 

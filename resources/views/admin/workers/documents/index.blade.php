@@ -225,7 +225,7 @@
                             Dokumen Wajib
                         </th>
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Dokumen Terupload
+                            Dokumen Terunggah
                         </th>
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Terverifikasi
@@ -369,9 +369,9 @@
                 <h3 class="text-sm font-medium text-blue-800">Informasi</h3>
                 <div class="mt-2 text-sm text-blue-700">
                     <ul class="list-disc list-inside space-y-1">
-                        <li>Baris dengan <span class="px-2 py-0.5 bg-red-100 text-red-800 rounded font-semibold">latar merah</span> menunjukkan pegawai yang <strong>belum upload dokumen sama sekali</strong></li>
+                        <li>Baris dengan <span class="px-2 py-0.5 bg-red-100 text-red-800 rounded font-semibold">latar merah</span> menunjukkan pegawai yang <strong>belum mengunggah dokumen sama sekali</strong></li>
                         <li><strong>Dokumen Wajib:</strong> Jumlah dokumen yang harus dilengkapi oleh pegawai</li>
-                        <li><strong>Dokumen Terupload:</strong> Total dokumen yang sudah diupload (termasuk pending dan rejected)</li>
+                        <li><strong>Dokumen Terunggah:</strong> Total dokumen yang sudah diunggah (termasuk menunggu dan ditolak)</li>
                         <li><strong>Terverifikasi:</strong> Dokumen yang sudah diverifikasi dan disetujui</li>
                         <li><strong>Kelengkapan:</strong> Persentase kelengkapan dokumen berdasarkan dokumen terverifikasi</li>
                         <li>Klik tombol <span class="px-2 py-0.5 bg-blue-600 text-white rounded font-semibold">Detail</span> untuk melihat dokumen lengkap pegawai</li>

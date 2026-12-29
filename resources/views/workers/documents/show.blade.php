@@ -140,7 +140,7 @@
                     </div>
                     @endif
                     <div class="flex justify-between py-2 border-b border-gray-100">
-                        <span class="text-gray-600">Diupload:</span>
+                        <span class="text-gray-600">Diunggah:</span>
                         <span class="font-semibold text-gray-900">{{ $document->created_at->format('d M Y H:i') }}</span>
                     </div>
                     @if($document->notes)
@@ -159,7 +159,7 @@
                     <i class="fas fa-exclamation-triangle text-red-600 mt-1 mr-3"></i>
                     <div>
                         <h4 class="text-sm font-semibold text-red-900 mb-1">Dokumen Kadaluarsa</h4>
-                        <p class="text-xs text-red-700">Dokumen ini sudah melewati masa berlaku. Silakan upload dokumen terbaru.</p>
+                        <p class="text-xs text-red-700">Dokumen ini sudah melewati masa berlaku. Silakan unggah dokumen terbaru.</p>
                     </div>
                 </div>
             </div>

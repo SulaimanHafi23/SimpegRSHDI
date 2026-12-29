@@ -65,7 +65,7 @@
                     </table>
                 </div>
                 @if($pendingCheckouts->count() > 10)
-                    <p class="text-xs text-yellow-700 mt-2">Menampilkan 10 teratas dari {{ $pendingCheckouts->count() }} pending checkout.</p>
+                    <p class="text-xs text-yellow-700 mt-2">Menampilkan 10 teratas dari {{ $pendingCheckouts->count() }} pegawai yang belum check-out.</p>
                 @endif
             </div>
         </div>
@@ -205,7 +205,7 @@
         <x-card>
             <x-slot:header>
                 <div class="flex items-center justify-between">
-                    <h3 class="text-lg font-semibold text-gray-900">Pending Approval</h3>
+                    <h3 class="text-lg font-semibold text-gray-900">Menunggu Persetujuan</h3>
                     <i class="fas fa-hourglass-half text-yellow-500 text-xl"></i>
                 </div>
             </x-slot:header>
@@ -293,7 +293,7 @@
                         <p class="text-sm font-semibold text-gray-900">{{ $leave->worker->name }}</p>
                         <p class="text-xs text-gray-500">{{ $leave->worker->nip }}</p>
                     </div>
-                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Menunggu</span>
                 </div>
                 <div class="flex flex-wrap gap-2 text-xs mb-2">
                     <span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded">{{ $leave->leaveType->name }}</span>
@@ -303,7 +303,7 @@
                 <a href="{{ route('approvals.leaves.show', $leave->id) }}" class="text-blue-600 text-xs font-medium">Review <i class="fas fa-arrow-right ml-1"></i></a>
             </div>
             @empty
-            <div class="p-8 text-center text-gray-500">Tidak ada pengajuan cuti pending</div>
+            <div class="p-8 text-center text-gray-500">Tidak ada pengajuan cuti yang menunggu persetujuan</div>
             @endforelse
         </div>
         {{-- Desktop table --}}
@@ -338,7 +338,7 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                Pending
+                                Menunggu
                             </span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -350,7 +350,7 @@
                     @empty
                     <tr>
                         <td colspan="6" class="px-6 py-8 text-center text-gray-500">
-                            Tidak ada pengajuan cuti pending
+                            Tidak ada pengajuan cuti yang menunggu persetujuan
                         </td>
                     </tr>
                     @endforelse
@@ -359,54 +359,6 @@
         </div>
     </div>
 
-    {{-- Quick Actions for HR --}}
-    <x-card title="Aksi Cepat">
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('dashboard.hr') || auth()->user()->can('worker.manage'))
-                <x-button
-                    variant="primary"
-                    icon="fas fa-user-plus"
-                    onclick="window.location.href='{{ route('admin.workers.create') }}'"
-                    class="w-full justify-center">
-                    <span class="hidden sm:inline">Tambah Pegawai</span>
-                    <span class="sm:hidden">Pegawai</span>
-                </x-button>
-            @endif
-
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('dashboard.hr') || auth()->user()->can('attendance.manage'))
-                <x-button
-                    variant="success"
-                    icon="fas fa-clipboard-check"
-                    onclick="window.location.href='{{ route('admin.attendance.create') }}'"
-                    class="w-full justify-center">
-                    <span class="hidden sm:inline">Input Absensi</span>
-                    <span class="sm:hidden">Absensi</span>
-                </x-button>
-            @endif
-
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('dashboard.hr') || auth()->user()->can('report.view'))
-                <x-button
-                    variant="warning"
-                    icon="fas fa-chart-bar"
-                    onclick="window.location.href='{{ route('admin.attendance.report.monthly') }}'"
-                    class="w-full justify-center">
-                    <span class="hidden sm:inline">Laporan Absensi</span>
-                    <span class="sm:hidden">Laporan</span>
-                </x-button>
-            @endif
-
-            @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('dashboard.hr') || auth()->user()->can('leave.manage') || auth()->user()->can('leave.approve'))
-                <x-button
-                    variant="secondary"
-                    icon="fas fa-tasks"
-                    onclick="window.location.href='{{ route('admin.leave.index') }}'"
-                    class="w-full justify-center">
-                    <span class="hidden sm:inline">Kelola Cuti</span>
-                    <span class="sm:hidden">Cuti</span>
-                </x-button>
-            @endif
-        </div>
-    </x-card>
 </div>
 
 @push('scripts')

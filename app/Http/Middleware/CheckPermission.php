@@ -52,7 +52,7 @@ class CheckPermission
                 'permission' => $permission,
                 'user_permissions' => $user->getAllPermissions()->pluck('name')->toArray(),
             ]);
-            abort(403, 'Anda tidak memiliki akses untuk halaman ini. Required: ' . $permission);
+            abort(403, 'Anda tidak memiliki akses ke halaman ini. Izin yang dibutuhkan: ' . $permission);
         }
 
         \Log::info('✅ Permission granted via permission check');

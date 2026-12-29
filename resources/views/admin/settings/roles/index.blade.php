@@ -101,7 +101,7 @@
                                 <form action="{{ route('admin.roles.destroy', $role->id) }}"
                                       method="POST"
                                       class="inline-block"
-                                      onsubmit="return confirm('Are you sure you want to delete this role?');">
+                                      onsubmit="return confirm('Anda yakin ingin menghapus peran ini?');">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-red-600 hover:text-red-900" title="Delete">

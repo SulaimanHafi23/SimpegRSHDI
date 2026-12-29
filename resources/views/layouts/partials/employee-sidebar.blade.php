@@ -136,7 +136,7 @@
                 <div class="flex items-center justify-center w-9 h-9 {{ request()->routeIs('employee.profile.*') ? 'bg-white/20' : 'bg-white/5' }} rounded-lg group-hover:scale-110 transition-transform flex-shrink-0">
                     <i class="fas fa-user text-sm {{ request()->routeIs('employee.profile.*') ? 'text-white' : 'text-green-300' }}"></i>
                 </div>
-                <span class="font-medium text-sm {{ request()->routeIs('employee.profile.*') ? 'text-white' : 'text-green-100' }}">Profile Saya</span>
+                <span class="font-medium text-sm {{ request()->routeIs('employee.profile.*') ? 'text-white' : 'text-green-100' }}">Profil Saya</span>
             </a>
         </div>
 

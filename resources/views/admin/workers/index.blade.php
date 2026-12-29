@@ -11,7 +11,7 @@
         icon="fas fa-users">
         <x-slot:actions>
             @if(auth()->user()->can('dashboard.admin') || auth()->user()->can('worker.manage'))
-                <x-export-buttons :route="route('admin.workers.export')" title="Export Pegawai" :showDateRange="false">
+                <x-export-buttons :route="route('admin.workers.export')" title="Ekspor Pegawai" :showDateRange="false">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Departemen</label>
                         <select name="department_id" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
@@ -423,13 +423,13 @@
             </div>
 
             <div class="mb-3">
-                <label class="block text-sm font-medium text-gray-700">Password</label>
+                <label class="block text-sm font-medium text-gray-700">Kata Sandi</label>
                 <input type="password" name="password" id="account-password" class="mt-1 block w-full border rounded px-3 py-2">
                 <p class="text-xs text-gray-500 mt-1">Kosongkan jika tidak ingin mengubah password ketika melakukan edit.</p>
             </div>
 
             <div class="mb-3">
-                <label class="block text-sm font-medium text-gray-700">Konfirmasi Password</label>
+                <label class="block text-sm font-medium text-gray-700">Konfirmasi Kata Sandi</label>
                 <input type="password" name="password_confirmation" id="account-password-confirmation" class="mt-1 block w-full border rounded px-3 py-2">
             </div>
 

@@ -145,7 +145,7 @@
                         <div class="flex items-start">
                             <i class="fas fa-exclamation-circle text-red-500 text-xl mr-3 mt-0.5"></i>
                             <div>
-                                <strong class="font-semibold text-red-800">Error!</strong>
+                                <strong class="font-semibold text-red-800">Terjadi kesalahan</strong>
                                 <p class="text-sm text-red-700 mt-1">{{ $errors->first() }}</p>
                             </div>
                         </div>

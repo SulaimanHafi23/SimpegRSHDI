@@ -176,7 +176,7 @@
                                     @else
                                         <span class="text-gray-400">
                                             <i class="fas fa-upload mr-1"></i>
-                                            Belum diupload
+                                            Belum diunggah
                                         </span>
                                     @endif
                                 </p>

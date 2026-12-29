@@ -6,22 +6,22 @@ $statusConfig = [
     'pending' => [
         'color' => 'bg-yellow-100 text-yellow-800 border-yellow-200',
         'icon' => 'fas fa-clock',
-        'label' => 'Pending'
+        'label' => 'Menunggu'
     ],
     'approved' => [
         'color' => 'bg-green-100 text-green-800 border-green-200',
         'icon' => 'fas fa-check-circle',
-        'label' => 'Approved'
+        'label' => 'Disetujui'
     ],
     'rejected' => [
         'color' => 'bg-red-100 text-red-800 border-red-200',
         'icon' => 'fas fa-times-circle',
-        'label' => 'Rejected'
+        'label' => 'Ditolak'
     ],
     'verified' => [
         'color' => 'bg-blue-100 text-blue-800 border-blue-200',
         'icon' => 'fas fa-check-double',
-        'label' => 'Verified'
+        'label' => 'Diverifikasi'
     ],
 ];
 

@@ -4,8 +4,8 @@
     <button @click="open = !open" type="button"
             class="inline-flex items-center px-3 sm:px-5 py-2 sm:py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition duration-200 shadow-lg hover:shadow-xl text-sm">
         <i class="fas fa-download mr-1.5 sm:mr-2.5 text-sm sm:text-base"></i>
-        <span class="hidden sm:inline">Export Data</span>
-        <span class="sm:hidden">Export</span>
+        <span class="hidden sm:inline">Ekspor Data</span>
+        <span class="sm:hidden">Ekspor</span>
         <i class="fas fa-chevron-down ml-1.5 sm:ml-2.5 text-xs transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
     </button>
 
@@ -26,7 +26,7 @@
                  x-transition:leave-end="transform translate-y-full"
                  class="fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl shadow-2xl p-4 pb-8">
                 <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4"></div>
-                <h3 class="text-lg font-bold text-gray-800 mb-3 text-center">Export Data</h3>
+                <h3 class="text-lg font-bold text-gray-800 mb-3 text-center">Ekspor Data</h3>
                 <div class="space-y-2">
                     @if(in_array('pdf', $formats))
                     <a href="{{ route($route, array_merge(request()->all(), ['format' => 'pdf'])) }}"
@@ -35,7 +35,7 @@
                             <i class="fas fa-file-pdf text-2xl text-red-600"></i>
                         </div>
                         <div class="flex-1">
-                            <div class="font-semibold text-gray-800">Export PDF</div>
+                            <div class="font-semibold text-gray-800">Ekspor PDF</div>
                             <div class="text-sm text-gray-500">Format dokumen cetak</div>
                         </div>
                         <i class="fas fa-chevron-right text-gray-400"></i>
@@ -48,7 +48,7 @@
                             <i class="fas fa-file-excel text-2xl text-green-600"></i>
                         </div>
                         <div class="flex-1">
-                            <div class="font-semibold text-gray-800">Export Excel</div>
+                            <div class="font-semibold text-gray-800">Ekspor Excel</div>
                             <div class="text-sm text-gray-500">Format spreadsheet</div>
                         </div>
                         <i class="fas fa-chevron-right text-gray-400"></i>
@@ -61,8 +61,8 @@
                             <i class="fas fa-file-csv text-2xl text-blue-600"></i>
                         </div>
                         <div class="flex-1">
-                            <div class="font-semibold text-gray-800">Export CSV</div>
-                            <div class="text-sm text-gray-500">Format comma separated</div>
+                            <div class="font-semibold text-gray-800">Ekspor CSV</div>
+                            <div class="text-sm text-gray-500">Format nilai yang dipisahkan koma</div>
                         </div>
                         <i class="fas fa-chevron-right text-gray-400"></i>
                     </a>
@@ -93,7 +93,7 @@
                     <i class="fas fa-file-pdf text-lg sm:text-xl text-red-600"></i>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <div class="font-semibold text-sm sm:text-base">Export PDF</div>
+                    <div class="font-semibold text-sm sm:text-base">Ekspor PDF</div>
                     <div class="text-xs text-gray-500 hidden sm:block mt-0.5">Format dokumen cetak</div>
                 </div>
                 <i class="fas fa-arrow-right text-gray-400 group-hover:text-red-600 group-hover:translate-x-1 transition-all duration-150 flex-shrink-0 ml-2"></i>
@@ -107,7 +107,7 @@
                     <i class="fas fa-file-excel text-lg sm:text-xl text-green-600"></i>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <div class="font-semibold text-sm sm:text-base">Export Excel</div>
+                    <div class="font-semibold text-sm sm:text-base">Ekspor Excel</div>
                     <div class="text-xs text-gray-500 hidden sm:block mt-0.5">Format spreadsheet dengan formula</div>
                 </div>
                 <i class="fas fa-arrow-right text-gray-400 group-hover:text-green-600 group-hover:translate-x-1 transition-all duration-150 flex-shrink-0 ml-2"></i>
@@ -121,8 +121,8 @@
                     <i class="fas fa-file-csv text-lg sm:text-xl text-blue-600"></i>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <div class="font-semibold text-sm sm:text-base">Export CSV</div>
-                    <div class="text-xs text-gray-500 hidden sm:block mt-0.5">Format comma separated values</div>
+                    <div class="font-semibold text-sm sm:text-base">Ekspor CSV</div>
+                    <div class="text-xs text-gray-500 hidden sm:block mt-0.5">Format nilai yang dipisahkan koma</div>
                 </div>
                 <i class="fas fa-arrow-right text-gray-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all duration-150 flex-shrink-0 ml-2"></i>
             </a>

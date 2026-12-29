@@ -65,7 +65,7 @@
                     </table>
                 </div>
                 @if($pendingCheckouts->count() > 10)
-                    <p class="text-xs text-yellow-700 mt-2">Menampilkan 10 teratas dari {{ $pendingCheckouts->count() }} pending checkout.</p>
+                    <p class="text-xs text-yellow-700 mt-2">Menampilkan 10 teratas dari {{ $pendingCheckouts->count() }} pegawai yang belum check-out.</p>
                 @endif
             </div>
         </div>
@@ -111,7 +111,7 @@
             <x-slot:header>
                 <div class="flex items-center">
                     <i class="fas fa-hourglass-half text-yellow-500 mr-2"></i>
-                    <span class="text-lg font-semibold text-gray-900">Pending Approval</span>
+                    <span class="text-lg font-semibold text-gray-900">Menunggu Persetujuan</span>
                 </div>
             </x-slot:header>
             <div class="space-y-4">
@@ -123,7 +123,7 @@
                             </div>
                             <div class="ml-4">
                                 <p class="text-sm font-medium text-gray-700">Cuti</p>
-                                <p class="text-xs text-gray-500">Pengajuan cuti pending</p>
+                                <p class="text-xs text-gray-500">Pengajuan cuti yang menunggu persetujuan</p>
                             </div>
                         </div>
                         <span class="text-2xl font-bold text-blue-600">{{ $pendingLeaves }}</span>
@@ -137,7 +137,7 @@
                             </div>
                             <div class="ml-4">
                                 <p class="text-sm font-medium text-gray-700">Shift Swap</p>
-                                <p class="text-xs text-gray-500">Penukaran shift pending</p>
+                                <p class="text-xs text-gray-500">Penukaran shift yang menunggu persetujuan</p>
                             </div>
                         </div>
                         <span class="text-2xl font-bold text-green-600">{{ $pendingShiftSwaps }}</span>
@@ -213,7 +213,7 @@
                 </div>
             </div>
             @empty
-            <div class="p-8 text-center text-gray-500">Tidak ada pengajuan cuti pending</div>
+            <div class="p-8 text-center text-gray-500">Tidak ada pengajuan cuti yang menunggu persetujuan</div>
             @endforelse
         </div>
         {{-- Desktop table --}}
@@ -253,7 +253,7 @@
                     @empty
                     <tr>
                         <td colspan="5" class="px-6 py-8 text-center text-gray-500">
-                            Tidak ada pengajuan cuti pending
+                            Tidak ada pengajuan cuti yang menunggu persetujuan
                         </td>
                     </tr>
                     @endforelse
@@ -277,7 +277,7 @@
                         <p class="text-sm font-semibold text-gray-900">{{ $swap->requester->name }}</p>
                         <p class="text-xs text-gray-500"><i class="fas fa-exchange-alt mr-1"></i>{{ $swap->targetWorker->name ?? '-' }}</p>
                     </div>
-                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Menunggu</span>
                 </div>
                 <div class="flex items-center justify-between text-xs">
                     <span class="text-gray-600"><i class="fas fa-calendar mr-1"></i>{{ \Carbon\Carbon::parse($swap->requesterShift->shift_date)->format('d M Y') }}</span>
@@ -312,7 +312,7 @@
                         </td>
                         <td class="px-6 py-4">
                             <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                Pending
+                                Menunggu
                             </span>
                         </td>
                         <td class="px-6 py-4 text-right">

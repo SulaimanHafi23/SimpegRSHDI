@@ -70,7 +70,7 @@ class BerkasRequest extends FormRequest
             'department_document_type_id.uuid'      => 'ID Jenis Dokumen Departemen tidak valid.',
             'department_document_type_id.exists'    => 'Jenis Dokumen Departemen yang dipilih tidak ditemukan.',
             'department_document_type_id.required_without' => 'Jenis Dokumen atau Jenis Dokumen Departemen wajib dipilih.',
-            'file.required'                         => 'File dokumen wajib diupload.',
+            'file.required'                         => 'File dokumen wajib diunggah.',
             'file.file'                             => 'File tidak valid.',
             'file.mimes'                            => 'File harus berformat: pdf, doc, docx, jpg, jpeg, png.',
             'file.max'                              => 'Ukuran file maksimal 10MB.',

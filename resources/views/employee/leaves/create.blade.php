@@ -245,7 +245,7 @@ function handleLeaveDateInput(input) {
     }
 
     if (isBlockedLeaveDate(input.value)) {
-        window.showWarningAlert('Validasi', 'Tanggal tersebut sudah diajukan pada cuti pending/disetujui. Silakan pilih tanggal lain.');
+        window.showWarningAlert('Validasi', 'Tanggal tersebut sudah diajukan pada cuti yang menunggu persetujuan atau sudah disetujui. Silakan pilih tanggal lain.');
         input.value = '';
         input.focus();
         return false;
@@ -366,7 +366,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 if (isBlockedLeaveDate(dateString)) {
                     event.preventDefault();
-                    window.showWarningAlert('Validasi', 'Rentang tanggal cuti memuat tanggal yang sudah diajukan sebelumnya (pending/disetujui). Silakan pilih rentang lain.');
+                    window.showWarningAlert('Validasi', 'Rentang tanggal cuti memuat tanggal yang sudah diajukan sebelumnya dan masih menunggu persetujuan atau sudah disetujui. Silakan pilih rentang lain.');
                     return;
                 }
             }
