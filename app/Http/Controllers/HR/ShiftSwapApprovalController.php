@@ -149,7 +149,7 @@ class ShiftSwapApprovalController extends Controller
         // Security check for HR: should not see pending/awaiting_approval if not admin
         if ($isHR && !$isAdmin) {
             if ($swap->status === 'pending' || $swap->status === 'awaiting_approval') {
-                abort(403, 'Unauthorized - permintaan belum diverifikasi manager');
+                abort(403, 'Permintaan ini belum diverifikasi manager.');
             }
         }
 
@@ -204,6 +204,42 @@ class ShiftSwapApprovalController extends Controller
         }
     }
 
+    public function destroy(string $id)
+    {
+        $user = Auth::user();
+        if (!$user->hasRole(['Super Admin', 'HR', 'hr']) && !$user->can('dashboard.hr') && !$user->can('dashboard.admin')) {
+            abort(403, 'Hanya HR atau Super Admin yang dapat menghapus data tukar shift.');
+        }
+
+        $swap = ShiftSwapRequest::findOrFail($id);
+        if (!in_array($swap->status, ['cancelled', 'rejected'], true)) {
+            return back()->with('error', 'Hanya permintaan tukar shift yang dibatalkan atau ditolak yang dapat dihapus.');
+        }
+
+        $swap->delete();
+
+        return redirect()->route('hr.shift-swap-approvals.index')
+            ->with('success', 'Permintaan tukar shift berhasil dihapus.');
+    }
+
+    /**
+     * Ensure actor is HR (not Manager) and not approving their own swap request.
+     */
+    private function ensureHRStageAccess(ShiftSwapRequest $swap, User $approver): void
+    {
+        $isHR = $approver->hasRole(['HR', 'hr']) || $approver->can('dashboard.hr');
+        if (!$isHR) {
+            throw new \Exception('Hanya HR yang dapat memproses persetujuan tahap kedua.');
+        }
+
+        if ($approver->worker_id && (
+            (string) $swap->requester_id === (string) $approver->worker_id
+            || (string) $swap->target_worker_id === (string) $approver->worker_id
+        )) {
+            throw new \Exception('Anda tidak dapat memproses permintaan tukar shift yang melibatkan Anda sendiri.');
+        }
+    }
+
     /**
      * Approve by HR (second stage of approval)
      */
@@ -215,6 +251,8 @@ class ShiftSwapApprovalController extends Controller
         if (!$approver->can('shift-swap.approve')) {
             throw new \Exception('Anda tidak berhak menyetujui permintaan tukar shift ini.');
         }
+
+        $this->ensureHRStageAccess($swap, $approver);
 
         if ($swap->status !== 'manager_verified') {
             throw new \Exception('Hanya permintaan tukar shift yang sudah diverifikasi manager yang dapat disetujui HR.');
@@ -241,7 +279,7 @@ class ShiftSwapApprovalController extends Controller
                 newStatus: 'approved',
                 userId: $hrId,
                 oldStatus: $oldStatus,
-                notes: $notes ?? 'HR approved the swap request',
+                notes: $notes ?? 'HR menyetujui permintaan tukar shift',
                 metadata: [
                     'hr_id' => $hrId,
                     'approved_at' => Carbon::now()->toDateTimeString(),
@@ -267,7 +305,7 @@ class ShiftSwapApprovalController extends Controller
 
             DB::commit();
 
-            return $swap;
+            return $this->executeSwap($swap->id, $hrId);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Failed to approve shift swap by HR', ['swap_id' => $swapId, 'error' => $e->getMessage()]);
@@ -286,6 +324,8 @@ class ShiftSwapApprovalController extends Controller
         if (!$approver->can('shift-swap.approve')) {
             throw new \Exception('Anda tidak berhak menolak permintaan tukar shift ini.');
         }
+
+        $this->ensureHRStageAccess($swap, $approver);
 
         if ($swap->status !== 'manager_verified') {
             throw new \Exception('Hanya permintaan tukar shift yang sudah diverifikasi manager yang dapat ditolak HR.');
@@ -349,7 +389,7 @@ class ShiftSwapApprovalController extends Controller
 
         // For HR approval flow, status is 'approved' right before execution
         if (!in_array($swap->status, ['approved', 'accepted', 'manager_verified'])) {
-            throw new \Exception('Swap hanya dapat dieksekusi jika sudah approved/accepted.');
+            throw new \Exception('Tukar shift hanya dapat dieksekusi jika sudah disetujui atau diterima.');
         }
 
         if (!$swap->target_shift_id) {
@@ -380,7 +420,7 @@ class ShiftSwapApprovalController extends Controller
                     ],
                     [
                         'shift_id' => $targetShift->shift_id,
-                        'reason' => 'Tukar shift dengan ' . ($swap->targetWorker->full_name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
+                        'reason' => 'Tukar shift dengan ' . ($swap->targetWorker->name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
                         'created_by' => $executedByUserId,
                         'shift_swap_request_id' => $swap->id,
                     ]
@@ -394,7 +434,7 @@ class ShiftSwapApprovalController extends Controller
                         ],
                         [
                             'shift_id' => $requesterShift->shift_id,
-                            'reason' => 'Tukar shift dengan ' . ($swap->requester->full_name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
+                            'reason' => 'Tukar shift dengan ' . ($swap->requester->name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
                             'created_by' => $executedByUserId,
                             'shift_swap_request_id' => $swap->id,
                         ]
@@ -414,7 +454,7 @@ class ShiftSwapApprovalController extends Controller
                 newStatus: 'executed',
                 userId: $executedByUserId,
                 oldStatus: $oldStatus,
-                notes: 'Shift swap executed successfully after HR approval',
+                notes: 'Tukar shift berhasil dieksekusi setelah disetujui HR',
                 metadata: [
                     'requester_id' => $swap->requester_id,
                     'requester_original_shift' => $requesterShift->shift_id,

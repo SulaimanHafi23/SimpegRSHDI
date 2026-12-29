@@ -19,9 +19,9 @@ return new class extends Migration
                 $table->timestamp('manager_verified_at')->nullable()->after('manager_id');
             }
             
-            // Update status enum by modifying the column
-            // In Laravel/MySQL, changing enum can be tricky, but we can use raw query
-            DB::statement("ALTER TABLE business_trips MODIFY COLUMN status ENUM('pending', 'manager_verified', 'approved', 'rejected', 'cancelled') DEFAULT 'pending'");
+            if (DB::getDriverName() === 'mysql') {
+                DB::statement("ALTER TABLE business_trips MODIFY COLUMN status ENUM('pending', 'manager_verified', 'approved', 'rejected', 'cancelled') DEFAULT 'pending'");
+            }
         });
     }
 

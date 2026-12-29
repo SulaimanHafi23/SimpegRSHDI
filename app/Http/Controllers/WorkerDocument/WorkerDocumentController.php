@@ -21,7 +21,10 @@ class WorkerDocumentController extends Controller
 {
     use DepartmentFilterable;
 
-    public function __construct() {}
+    public function __construct()
+    {
+        $this->middleware(['auth', 'permission:worker-document.manage']);
+    }
 
     public function index(Request $request)
     {
@@ -220,7 +223,7 @@ class WorkerDocumentController extends Controller
 
         try {
             if (!isset($validated['file'])) {
-                throw new \Exception('File is required.');
+                throw new \Exception('File wajib diunggah.');
             }
 
             $file = $validated['file'];
@@ -306,7 +309,7 @@ class WorkerDocumentController extends Controller
         try {
             $verifiedBy = Auth::id();
             if (! $verifiedBy) {
-                throw new \Exception('User tidak terautentikasi');
+                throw new \Exception('Pengguna belum terautentikasi.');
             }
 
             $document = WorkerDocument::with('documentType')->findOrFail($id);
@@ -352,7 +355,7 @@ class WorkerDocumentController extends Controller
         try {
             $verifiedBy = Auth::id();
             if (! $verifiedBy) {
-                throw new \Exception('User tidak terautentikasi');
+                throw new \Exception('Pengguna belum terautentikasi.');
             }
 
             $document = WorkerDocument::with('documentType')->findOrFail($id);
@@ -408,7 +411,7 @@ class WorkerDocumentController extends Controller
 
             if (!$disk->exists($document->file_path)) {
                 if (!Storage::exists($document->file_path)) {
-                    throw new \Exception('File not found.');
+                    throw new \Exception('File dokumen tidak ditemukan.');
                 }
 
                 return response()->download(Storage::path($document->file_path), $document->file_name);

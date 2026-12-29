@@ -96,14 +96,16 @@ class DashboardController extends Controller
 
         $total = $attendances->count();
         $present = $attendances->where('status', 'present')->count();
-        $late = $attendances->where('status', 'late')->count();
-        $absent = $attendances->whereIn('status', ['absent', 'sick', 'permission', 'leave'])->count();
+        $late = $attendances->where('status', 'present')->where('is_late', true)->count();
+        $absent = $attendances->where('status', 'absent')->count();
+        $excused = $attendances->whereIn('status', ['sick', 'permission', 'leave'])->count();
 
         return [
             'total' => $total,
             'present' => $present,
             'late' => $late,
             'absent' => $absent,
+            'excused' => $excused,
             'percentage' => $total > 0 ? round(($present / $total) * 100, 1) : 0,
         ];
     }
@@ -141,14 +143,20 @@ class DashboardController extends Controller
         $query = LeaveRequest::where('worker_id', $workerId)
             ->whereYear('start_date', $currentYear);
 
-        $usedDays = (clone $query)->where('status', 'approved')->sum('total_days');
+        $annualType = LeaveType::where('is_active', true)
+            ->whereRaw('LOWER(name) LIKE ?', ['%tahunan%'])
+            ->first();
+        $annualQuota = (int) ($annualType?->max_days_per_year ?? 12);
+        $usedAnnualDays = $annualType
+            ? (clone $query)->where('leave_type_id', $annualType->id)->where('status', 'approved')->sum('total_days')
+            : (clone $query)->where('status', 'approved')->sum('total_days');
 
         return [
             'total' => (clone $query)->count(),
-            'pending' => (clone $query)->where('status', 'pending')->count(),
+            'pending' => (clone $query)->whereIn('status', ['pending', 'manager_verified'])->count(),
             'approved' => (clone $query)->where('status', 'approved')->count(),
             'rejected' => (clone $query)->where('status', 'rejected')->count(),
-            'remaining_days' => max(0, 12 - $usedDays),
+            'remaining_days' => max(0, $annualQuota - $usedAnnualDays),
         ];
     }
 
@@ -159,20 +167,30 @@ class DashboardController extends Controller
             ->limit($limit)
             ->get()
             ->map(function ($attendance) {
-                switch ($attendance->status) {
-                    case 'present':
-                        $badgeStatus = 'success';
-                        $statusLabel = 'Hadir';
-                        break;
-                    case 'late':
-                        $badgeStatus = 'late';
-                        $statusLabel = 'Terlambat';
-                        break;
-                    case 'absent':
-                    default:
-                        $badgeStatus = 'absent';
-                        $statusLabel = 'Tidak Hadir';
-                        break;
+                if ($attendance->status === 'present' && $attendance->is_late) {
+                    $badgeStatus = 'late';
+                    $statusLabel = 'Terlambat';
+                    $color = 'yellow';
+                } elseif ($attendance->status === 'present') {
+                    $badgeStatus = 'success';
+                    $statusLabel = 'Hadir';
+                    $color = 'green';
+                } elseif ($attendance->status === 'leave') {
+                    $badgeStatus = 'info';
+                    $statusLabel = 'Cuti';
+                    $color = 'purple';
+                } elseif ($attendance->status === 'sick') {
+                    $badgeStatus = 'warning';
+                    $statusLabel = 'Sakit';
+                    $color = 'orange';
+                } elseif ($attendance->status === 'permission') {
+                    $badgeStatus = 'info';
+                    $statusLabel = 'Izin';
+                    $color = 'blue';
+                } else {
+                    $badgeStatus = 'absent';
+                    $statusLabel = 'Tidak Hadir';
+                    $color = 'red';
                 }
 
                 return [
@@ -183,9 +201,10 @@ class DashboardController extends Controller
                         : 'Tidak ada data check-in',
                     'date' => $attendance->attendance_date,
                     'time' => Carbon::parse($attendance->created_at)->diffForHumans(),
+                    'sort_at' => Carbon::parse($attendance->created_at)->timestamp,
                     'status' => $badgeStatus,
                     'icon' => 'fa-check-circle',
-                    'color' => $attendance->status == 'present' ? 'green' : ($attendance->status == 'late' ? 'yellow' : 'red'),
+                    'color' => $color,
                 ];
             });
 
@@ -201,14 +220,15 @@ class DashboardController extends Controller
                     'description' => ucfirst($leave->leaveType->name ?? 'Cuti') . ' - ' . Carbon::parse($leave->start_date)->format('d M Y'),
                     'date' => $leave->start_date,
                     'time' => Carbon::parse($leave->created_at)->diffForHumans(),
+                    'sort_at' => Carbon::parse($leave->created_at)->timestamp,
                     'status' => $leave->status == 'approved' ? 'success' : 'pending',
                     'icon' => 'fa-calendar-times',
-                    'color' => $leave->status == 'approved' ? 'green' : ($leave->status == 'pending' ? 'yellow' : 'red'),
+                    'color' => $leave->status == 'approved' ? 'green' : (in_array($leave->status, ['pending', 'manager_verified'], true) ? 'yellow' : 'red'),
                 ];
             });
 
         return $attendances->concat($leaves)
-            ->sortByDesc('time')
+            ->sortByDesc('sort_at')
             ->take($limit)
             ->values();
     }
@@ -217,7 +237,7 @@ class DashboardController extends Controller
     {
         return LeaveRequest::where('worker_id', $workerId)
             ->where('status', 'approved')
-            ->where('start_date', '>=', now())
+            ->whereDate('start_date', '>=', today())
             ->orderBy('start_date')
             ->limit($limit)
             ->get();
@@ -238,7 +258,7 @@ class DashboardController extends Controller
         $balances = [];
         foreach ($leaveTypes as $leaveType) {
             $usedDays = $usedByType->get($leaveType->id, 0);
-            $quota = $leaveType->max_days ?? 12;
+            $quota = (int) ($leaveType->max_days_per_year ?? 12);
 
             $balances[] = [
                 'leave_type' => $leaveType->name,
@@ -327,7 +347,7 @@ class DashboardController extends Controller
             $thresholdTime = $shiftEndTime->copy()->addHours($hoursThreshold);
 
             if ($now->greaterThan($thresholdTime)) {
-                $hoursLate = $now->diffInHours($shiftEndTime);
+                $hoursLate = (int) $shiftEndTime->diffInHours($now);
 
                 $checkOutWindowAfterMinutes = (int) round((float) config('attendance.check_out_window_after_hours', 1.5) * 60);
                 $maxCheckoutTime = $shiftEndTime->copy()->addMinutes($checkOutWindowAfterMinutes);

@@ -14,7 +14,10 @@ class ShiftOverrideController extends Controller
 {
     use DepartmentFilterable;
 
-    public function __construct() {}
+    public function __construct()
+    {
+        $this->middleware(['auth', 'permission:schedule.manage']);
+    }
 
     public function index(Request $request)
     {
@@ -31,6 +34,10 @@ class ShiftOverrideController extends Controller
 
         if (!empty($filters['worker_id'])) {
             $query->where('worker_id', $filters['worker_id']);
+        }
+
+        if (!empty($filters['override_date'])) {
+            $query->whereDate('override_date', $filters['override_date']);
         }
 
         if (!empty($filters['department_id'])) {
@@ -74,20 +81,24 @@ class ShiftOverrideController extends Controller
 
         $validated['created_by'] = Auth::id();
 
+        if (!$this->canManageWorker($validated['worker_id'])) {
+            abort(403, 'Anda tidak memiliki akses untuk mengubah jadwal pegawai di luar departemen Anda.');
+        }
+
         try {
             $existing = ShiftOverride::where('worker_id', $validated['worker_id'])
                 ->where('override_date', $validated['override_date'])
                 ->first();
 
             if ($existing) {
-                throw new \Exception('Shift override already exists for this date.');
+                throw new \Exception('Penyesuaian shift untuk tanggal ini sudah ada.');
             }
 
             ShiftOverride::create($validated);
 
             return redirect()
                 ->route('admin.shift-overrides.index')
-                ->with('success', 'Override shift berhasil ditambahkan');
+                ->with('success', 'Penyesuaian shift berhasil ditambahkan');
         } catch (\Exception $e) {
             return back()
                 ->withInput()
@@ -104,6 +115,10 @@ class ShiftOverrideController extends Controller
             'dates.*' => 'date',
             'reason' => 'nullable|string',
         ]);
+
+        if (!$this->canManageWorker($validated['worker_id'])) {
+            abort(403, 'Anda tidak memiliki akses untuk mengubah jadwal pegawai di luar departemen Anda.');
+        }
 
         try {
             foreach ($validated['dates'] as $date) {
@@ -130,7 +145,7 @@ class ShiftOverrideController extends Controller
 
             return redirect()
                 ->route('admin.shift-overrides.index')
-                ->with('success', 'Bulk override shift berhasil ditambahkan');
+                ->with('success', 'Penyesuaian shift massal berhasil ditambahkan');
         } catch (\Exception $e) {
             return back()
                 ->withInput()
@@ -141,11 +156,18 @@ class ShiftOverrideController extends Controller
     public function destroy(string $id)
     {
         try {
-            ShiftOverride::findOrFail($id)->delete();
+            $override = ShiftOverride::findOrFail($id);
+            if (!$this->canManageWorker($override->worker_id)) {
+                abort(403, 'Anda tidak memiliki akses untuk menghapus penyesuaian shift di luar departemen Anda.');
+            }
+
+            $override->delete();
 
             return redirect()
                 ->route('admin.shift-overrides.index')
-                ->with('success', 'Override shift berhasil dihapus');
+                ->with('success', 'Penyesuaian shift berhasil dihapus');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }

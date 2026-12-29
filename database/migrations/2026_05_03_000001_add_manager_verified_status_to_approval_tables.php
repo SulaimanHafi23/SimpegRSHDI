@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         // Update leave_requests table to add manager_verified status
-        DB::statement("ALTER TABLE leave_requests MODIFY COLUMN status ENUM('pending', 'manager_verified', 'approved', 'rejected', 'cancelled') DEFAULT 'pending'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE leave_requests MODIFY COLUMN status ENUM('pending', 'manager_verified', 'approved', 'rejected', 'cancelled') DEFAULT 'pending'");
+        }
 
         // Add manager_id and manager_verified_at columns to leave_requests if not exists
         Schema::table('leave_requests', function (Blueprint $table) {
@@ -25,7 +27,9 @@ return new class extends Migration
         });
 
         // Update business_trips table to add manager_verified status
-        DB::statement("ALTER TABLE business_trips MODIFY COLUMN status ENUM('pending', 'manager_verified', 'approved', 'rejected', 'cancelled') DEFAULT 'pending'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE business_trips MODIFY COLUMN status ENUM('pending', 'manager_verified', 'approved', 'rejected', 'cancelled') DEFAULT 'pending'");
+        }
 
         // Add manager_id and manager_verified_at columns to business_trips if not exists
         Schema::table('business_trips', function (Blueprint $table) {
@@ -37,8 +41,10 @@ return new class extends Migration
             }
         });
 
-        // Update shift_swap_requests status enum to better define the flow
-        DB::statement("ALTER TABLE shift_swap_requests MODIFY COLUMN status ENUM('pending', 'manager_verified', 'approved', 'rejected', 'executed', 'cancelled') DEFAULT 'pending'");
+        // Update shift_swap_requests status enum to better define the flow (keep accepted & awaiting_approval)
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE shift_swap_requests MODIFY COLUMN status ENUM('pending', 'accepted', 'awaiting_approval', 'manager_verified', 'approved', 'rejected', 'executed', 'cancelled') DEFAULT 'pending'");
+        }
 
         // Add manager_verified_at columns to shift_swap_requests if not exists
         Schema::table('shift_swap_requests', function (Blueprint $table) {

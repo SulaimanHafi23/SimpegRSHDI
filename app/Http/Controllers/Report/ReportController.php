@@ -54,7 +54,9 @@ class ReportController extends Controller
             ->orderBy('name')->get();
 
         if ($request->query('export') === 'csv') {
-            $collection = $attendances instanceof \Illuminate\Contracts\Pagination\Paginator ? collect($attendances->items()) : $attendances;
+            $collection = $this->buildAttendanceQuery($filters)
+                ->latest('attendance_date')
+                ->get();
             $filename = 'attendance_report_' . now()->format('Ymd_His') . '.csv';
             $headers = [
                 'Content-Type' => 'text/csv',
@@ -145,7 +147,9 @@ class ReportController extends Controller
         $documentTypes = DocumentType::select('id', 'name')->orderBy('name')->get();
 
         if ($request->query('export') === 'csv') {
-            $collection = $documents instanceof \Illuminate\Contracts\Pagination\Paginator ? collect($documents->items()) : $documents;
+            $collection = $this->buildWorkerDocumentQuery($filters)
+                ->latest()
+                ->get();
             $filename = 'worker_documents_' . now()->format('Ymd_His') . '.csv';
             $headers = [
                 'Content-Type' => 'text/csv',
@@ -154,14 +158,14 @@ class ReportController extends Controller
 
             $callback = function () use ($collection) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Pegawai', 'Jenis Dokumen', 'Nama File', 'Tanggal Terbit', 'Tanggal Kedaluwarsa', 'Status']);
+                fputcsv($out, ['Pegawai', 'Jenis Dokumen', 'Nama File', 'Tanggal Unggah', 'Tanggal Kedaluwarsa', 'Status']);
                 foreach ($collection as $row) {
                     fputcsv($out, [
                         trim((string) ($row->worker->name ?? '-')),
                         trim((string) ($row->documentType->name ?? '-')),
-                        trim((string) ($row->file_path ? basename($row->file_path) : '-')),
-                        $row->issued_at?->format('d/m/Y') ?? '-',
-                        $row->expired_at?->format('d/m/Y') ?? '-',
+                        trim((string) ($row->file_name ?: ($row->file_path ? basename($row->file_path) : '-'))),
+                        $row->created_at?->format('d/m/Y') ?? '-',
+                        $row->expired_date?->format('d/m/Y') ?? '-',
                         trim((string) ($row->status ?? '-')),
                     ]);
                 }
@@ -197,7 +201,7 @@ class ReportController extends Controller
         $workers = $query->orderBy('name')->paginate(20);
 
         if ($request->query('export') === 'csv') {
-            $collection = $workers instanceof \Illuminate\Contracts\Pagination\Paginator ? collect($workers->items()) : $workers;
+            $collection = (clone $query)->orderBy('name')->get();
             $filename = 'workers_' . now()->format('Ymd_His') . '.csv';
             $headers = [
                 'Content-Type' => 'text/csv',
@@ -252,11 +256,9 @@ class ReportController extends Controller
             'year' => $year,
         ];
 
-        $attendances = $this->buildAttendanceQuery($filters)
+        $collection = $this->buildAttendanceQuery($filters)
             ->latest('attendance_date')
-            ->paginate($filters['per_page'] ?? 15)
-            ->appends($filters);
-        $collection = $attendances instanceof \Illuminate\Contracts\Pagination\Paginator ? collect($attendances->items()) : collect($attendances);
+            ->get();
 
         $format = $request->input('format', 'pdf');
         $filename = 'laporan-presensi-' . now()->format('Y-m-d-His');
@@ -294,11 +296,9 @@ class ReportController extends Controller
             'year' => $year,
         ];
 
-        $leaves = $this->buildLeaveQuery($filters)
+        $collection = $this->buildLeaveQuery($filters)
             ->latest('start_date')
-            ->paginate($filters['per_page'] ?? 15)
-            ->appends($filters);
-        $collection = $leaves instanceof \Illuminate\Contracts\Pagination\Paginator ? collect($leaves->items()) : collect($leaves);
+            ->get();
 
         $format = $request->input('format', 'pdf');
         $filename = 'laporan-cuti-' . now()->format('Y-m-d-His');
@@ -336,11 +336,9 @@ class ReportController extends Controller
             'year' => $year,
         ];
 
-        $documents = $this->buildWorkerDocumentQuery($filters)
+        $collection = $this->buildWorkerDocumentQuery($filters)
             ->latest()
-            ->paginate($filters['per_page'] ?? 15)
-            ->appends($filters);
-        $collection = $documents instanceof \Illuminate\Contracts\Pagination\Paginator ? collect($documents->items()) : collect($documents);
+            ->get();
 
         $format = $request->input('format', 'pdf');
         $filename = 'laporan-dokumen-pegawai-' . now()->format('Y-m-d-His');
@@ -547,11 +545,15 @@ class ReportController extends Controller
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('document_number', 'like', "%{$search}%")
+                $q->where('file_name', 'like', "%{$search}%")
                     ->orWhere('status', 'like', "%{$search}%")
                     ->orWhere('notes', 'like', "%{$search}%")
                     ->orWhereHas('documentType', function ($documentTypeQuery) use ($search) {
                         $documentTypeQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('worker', function ($workerQuery) use ($search) {
+                        $workerQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('nip', 'like', "%{$search}%");
                     });
             });
         }

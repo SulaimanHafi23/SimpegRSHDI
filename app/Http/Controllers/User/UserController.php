@@ -83,7 +83,10 @@ class UserController extends Controller
             ->orderBy('name')
             ->get();
 
-        $roles = Role::with('permissions')->orderBy('name')->get();
+        $roles = Role::with('permissions')
+            ->when(!$this->actorIsSuperAdmin(), fn ($q) => $q->where('name', '!=', 'Super Admin'))
+            ->orderBy('name')
+            ->get();
 
         return view('admin.users.create', compact('workers', 'roles'));
     }
@@ -105,12 +108,13 @@ class UserController extends Controller
 
             if (!empty($validated['roles']) && is_array($validated['roles'])) {
                 $validated['roles'] = array_map(fn ($roleId) => is_numeric($roleId) ? (int) $roleId : $roleId, $validated['roles']);
+                $this->guardSuperAdminRoleAssignment($validated['roles']);
             }
 
             DB::beginTransaction();
 
             if (User::withTrashed()->where('username', $validated['username'])->exists()) {
-                throw new \Exception('Username already exists.');
+                throw new \Exception('Username sudah digunakan.');
             }
 
             $existingByWorker = User::withTrashed()
@@ -123,7 +127,7 @@ class UserController extends Controller
                     throw new \Exception('Pegawai ini sudah pernah memiliki akun (terhapus). Pulihkan akun lama atau pilih pegawai lain.');
                 }
 
-                throw new \Exception('A user is already associated with the selected worker.');
+                throw new \Exception('Pegawai yang dipilih sudah terhubung dengan akun lain.');
             }
 
             if (!empty($validated['email'])) {
@@ -132,7 +136,7 @@ class UserController extends Controller
                     ->exists();
 
                 if ($workerEmailConflict) {
-                    throw new \Exception('Email already exists.');
+                    throw new \Exception('Email sudah digunakan.');
                 }
             }
 
@@ -153,14 +157,17 @@ class UserController extends Controller
 
             return redirect()
                 ->route('admin.users.index')
-                ->with('success', 'User berhasil ditambahkan');
+                ->with('success', 'Pengguna berhasil ditambahkan');
         } catch (QueryException $e) {
             DB::rollBack();
             Log::error('Database error creating user: ' . $e->getMessage());
 
             return back()
                 ->withInput()
-                ->with('error', 'Terjadi konflik data. Worker, email, atau username sudah digunakan.');
+                ->with('error', 'Terjadi konflik data. Pegawai, email, atau username sudah digunakan.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error creating user: ' . $e->getMessage());
@@ -179,7 +186,7 @@ class UserController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.users.index')
-                ->with('error', 'User tidak ditemukan');
+                ->with('error', 'Pengguna tidak ditemukan');
         }
     }
 
@@ -187,6 +194,7 @@ class UserController extends Controller
     {
         try {
             $user = User::with(['worker', 'roles.permissions'])->findOrFail($id);
+            $this->guardTargetSuperAdmin($user);
 
             $assignedWorkerIds = User::withTrashed()
                 ->whereNotNull('worker_id')
@@ -205,13 +213,18 @@ class UserController extends Controller
                 ->orderBy('name')
                 ->get();
 
-            $roles = Role::with('permissions')->orderBy('name')->get();
+            $roles = Role::with('permissions')
+                ->when(!$this->actorIsSuperAdmin(), fn ($q) => $q->where('name', '!=', 'Super Admin'))
+                ->orderBy('name')
+                ->get();
 
             return view('admin.users.edit', compact('user', 'workers', 'roles'));
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.users.index')
-                ->with('error', 'User tidak ditemukan');
+                ->with('error', 'Pengguna tidak ditemukan');
         }
     }
 
@@ -232,11 +245,13 @@ class UserController extends Controller
 
             if (isset($validated['roles']) && is_array($validated['roles'])) {
                 $validated['roles'] = array_map(fn ($roleId) => is_numeric($roleId) ? (int) $roleId : $roleId, $validated['roles']);
+                $this->guardSuperAdminRoleAssignment($validated['roles']);
             }
 
             DB::beginTransaction();
 
             $existingUser = User::with('worker')->findOrFail($id);
+            $this->guardTargetSuperAdmin($existingUser);
 
             if (!empty($validated['email']) && $validated['email'] !== $existingUser->email) {
                 $emailOwner = User::where('email', $validated['email'])->first();
@@ -247,7 +262,7 @@ class UserController extends Controller
                     ->exists();
 
                 if (($emailOwner && $emailOwner->id !== $id) || $workerEmailConflict) {
-                    throw new \Exception('Email already exists.');
+                    throw new \Exception('Email sudah digunakan.');
                 }
             }
 
@@ -296,14 +311,17 @@ class UserController extends Controller
 
             return redirect()
                 ->route('admin.users.show', $id)
-                ->with('success', 'User berhasil diupdate');
+                ->with('success', 'Pengguna berhasil diperbarui');
         } catch (QueryException $e) {
             DB::rollBack();
             Log::error('Database error updating user: ' . $e->getMessage());
 
             return back()
                 ->withInput()
-                ->with('error', 'Terjadi konflik data saat update. Worker, email, atau username sudah digunakan.');
+                ->with('error', 'Terjadi konflik data saat memperbarui. Pegawai, email, atau username sudah digunakan.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error updating user: ' . $e->getMessage());
@@ -317,11 +335,19 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         try {
-            User::findOrFail($id)->delete();
+            if ((string) auth()->id() === (string) $id) {
+                return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+            }
+
+            $user = User::findOrFail($id);
+            $this->guardTargetSuperAdmin($user);
+            $user->delete();
 
             return redirect()
                 ->route('admin.users.index')
-                ->with('success', 'User berhasil dihapus');
+                ->with('success', 'Pengguna berhasil dihapus');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Error deleting user: ' . $e->getMessage());
 
@@ -333,6 +359,7 @@ class UserController extends Controller
     {
         try {
             $user = User::withTrashed()->findOrFail($id);
+            $this->guardTargetSuperAdmin($user);
 
             if (!$user->trashed()) {
                 return back()->with('info', 'Akun sudah aktif, tidak perlu dipulihkan.');
@@ -346,16 +373,51 @@ class UserController extends Controller
             $conflictByUsername = User::where('id', '!=', $user->id)->where('username', $user->username)->exists();
 
             if ($conflictByWorker || $conflictByEmail || $conflictByUsername) {
-                return back()->with('error', 'Akun tidak dapat dipulihkan karena worker/email/username sudah dipakai akun aktif lain.');
+                return back()->with('error', 'Akun tidak dapat dipulihkan karena pegawai, email, atau username sudah dipakai akun aktif lain.');
             }
 
             $user->restore();
 
-            return back()->with('success', 'Akun user berhasil dipulihkan.');
+            return back()->with('success', 'Akun pengguna berhasil dipulihkan.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Error restoring user: ' . $e->getMessage());
 
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
+    private function actorIsSuperAdmin(): bool
+    {
+        $actor = auth()->user();
+
+        return (bool) ($actor && $actor->hasRole('Super Admin'));
+    }
+
+    private function guardSuperAdminRoleAssignment(array $roleIds): void
+    {
+        if ($this->actorIsSuperAdmin() || empty($roleIds)) {
+            return;
+        }
+
+        $containsSuperAdmin = Role::whereIn('id', $roleIds)
+            ->where('name', 'Super Admin')
+            ->exists();
+
+        if ($containsSuperAdmin) {
+            abort(403, 'Hanya Super Admin yang dapat menetapkan peran Super Admin.');
+        }
+    }
+
+    private function guardTargetSuperAdmin(User $target): void
+    {
+        if ($this->actorIsSuperAdmin()) {
+            return;
+        }
+
+        if ($target->hasRole('Super Admin')) {
+            abort(403, 'Hanya Super Admin yang dapat mengubah atau menghapus akun Super Admin.');
         }
     }
 }

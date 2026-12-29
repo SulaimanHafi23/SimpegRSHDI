@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Worker;
 
 use App\Http\Controllers\Controller;
 use App\Models\Worker;
+use App\Traits\DepartmentFilterable;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class WorkerOffDayController extends Controller
 {
+    use DepartmentFilterable;
     public function __construct()
     {
         $this->middleware('auth');
@@ -21,6 +23,10 @@ class WorkerOffDayController extends Controller
      */
     public function index(Request $request, $workerId)
     {
+        if (!$this->canManageWorker($workerId)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengelola hari libur pegawai ini.');
+        }
+
         $worker = Worker::findOrFail($workerId);
         $patterns = $worker->offDays()->orderBy('effective_from', 'desc')->get();
 
@@ -35,6 +41,10 @@ class WorkerOffDayController extends Controller
      */
     public function storePattern(Request $request, $workerId)
     {
+        if (!$this->canManageWorker($workerId)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengelola hari libur pegawai ini.');
+        }
+
         $type = $request->input('type', 'recurring');
 
         if ($type === 'single') {
@@ -83,6 +93,10 @@ class WorkerOffDayController extends Controller
      */
     public function destroyPattern(Request $request, $workerId, $patternId)
     {
+        if (!$this->canManageWorker($workerId)) {
+            abort(403, 'Anda tidak memiliki akses untuk menghapus hari libur pegawai ini.');
+        }
+
         $worker = Worker::findOrFail($workerId);
         $offDay = $worker->offDays()->findOrFail($patternId);
         $offDay->delete();
@@ -98,6 +112,10 @@ class WorkerOffDayController extends Controller
      */
     public function checkDate(Request $request, $workerId)
     {
+        if (!$this->canManageWorker($workerId)) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat hari libur pegawai ini.');
+        }
+
         $validated = $request->validate([
             'date' => 'required|date_format:Y-m-d',
         ]);
@@ -118,6 +136,10 @@ class WorkerOffDayController extends Controller
      */
     public function getRange(Request $request, $workerId)
     {
+        if (!$this->canManageWorker($workerId)) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat hari libur pegawai ini.');
+        }
+
         $validated = $request->validate([
             'from' => 'required|date_format:Y-m-d',
             'to' => 'required|date_format:Y-m-d|after_or_equal:from',

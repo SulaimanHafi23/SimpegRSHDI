@@ -116,8 +116,10 @@ class AttendanceController extends Controller
             'late' => $lateCount,
             'early_leave' => $earlyLeaveCount,
             'perfect' => $perfectCount,
-            // Tidak hadir = recorded absents + hari tanpa catatan sama sekali
-            'absent' => $monthlySummary->whereIn('status', ['absent', 'sick', 'permission', 'leave'])->count() + $periodVirtualAbsentCount,
+            // Tidak hadir (alfa) = recorded absents + hari tanpa catatan sama sekali
+            'absent' => $monthlySummary->where('status', 'absent')->count() + $periodVirtualAbsentCount,
+            // Cuti / sakit / izin dipisahkan dari alfa
+            'excused' => $monthlySummary->whereIn('status', ['sick', 'permission', 'leave'])->count(),
         ];
 
         // Cek apakah ada sesi absensi yang aktif (Check In tapi belum Check Out)
@@ -144,13 +146,16 @@ class AttendanceController extends Controller
             }
         }
 
-        // ── Cek apakah hari ini pegawai libur / cuti / tanggal merah ──
+        // ── Cek apakah tanggal shift aktif adalah libur / cuti / tanggal merah ──
         $todayOffInfo = null;
         $worker->load('department');
+        $shiftContext = $worker->resolveShiftContextAt(now());
+        $shiftDate = $shiftContext['date'];
+        $shiftDateCarbon = \Carbon\Carbon::parse($shiftDate);
 
         // 1. Cek libur nasional (tanggal merah)
         $holiday = \App\Models\Holiday::where('is_national', true)
-            ->whereDate('date', $today)
+            ->whereDate('date', $shiftDate)
             ->first();
         if ($holiday) {
             $deptRequiresAttendance = $worker->department && $worker->department->requires_holiday_attendance;
@@ -167,8 +172,8 @@ class AttendanceController extends Controller
         if (!$todayOffInfo) {
             $approvedLeave = \App\Models\LeaveRequest::where('worker_id', $worker->id)
                 ->where('status', 'approved')
-                ->whereDate('start_date', '<=', $today)
-                ->whereDate('end_date', '>=', $today)
+                ->whereDate('start_date', '<=', $shiftDate)
+                ->whereDate('end_date', '>=', $shiftDate)
                 ->with('leaveType')
                 ->first();
             if ($approvedLeave) {
@@ -186,8 +191,8 @@ class AttendanceController extends Controller
         if (!$todayOffInfo) {
             $businessTrip = \App\Models\BusinessTrip::where('worker_id', $worker->id)
                 ->where('status', 'approved')
-                ->whereDate('start_date', '<=', $today)
-                ->whereDate('end_date', '>=', $today)
+                ->whereDate('start_date', '<=', $shiftDate)
+                ->whereDate('end_date', '>=', $shiftDate)
                 ->first();
             if ($businessTrip) {
                 $todayOffInfo = [
@@ -202,7 +207,7 @@ class AttendanceController extends Controller
 
         // 4. Cek hari libur pola (off-day pattern / exception milik pegawai)
         if (!$todayOffInfo) {
-            $isWorkerOffDay = $worker->isOffDay(now());
+            $isWorkerOffDay = $worker->isOffDay($shiftDateCarbon);
             if ($isWorkerOffDay) {
                 $todayOffInfo = [
                     'type' => 'off_day',
@@ -212,8 +217,8 @@ class AttendanceController extends Controller
             }
         }
 
-        // Shift efektif hari ini (sudah termasuk override/tukar shift jika ada)
-        $todayShiftInfo = $worker->resolveShiftForDate($today);
+        // Shift efektif pada tanggal shift aktif (sudah termasuk override/tukar shift jika ada)
+        $todayShiftInfo = $shiftContext['shift_info'] ?? $worker->resolveShiftForDate($shiftDate);
 
         return view('employee.attendance.index', compact('attendances', 'filters', 'summary', 'worker', 'activeAttendance', 'todayOffInfo', 'todayShiftInfo', 'filterStart'));
     }
@@ -231,8 +236,12 @@ class AttendanceController extends Controller
                 ->with('error', 'Data pekerja tidak ditemukan.');
         }
 
-        // Check if already checked in today
-        $today = now()->format('Y-m-d');
+        // Tentukan tanggal shift aktif (mendukung shift malam yang melewati tengah malam)
+        $worker->load('department');
+        $shiftContext = $worker->resolveShiftContextAt(now());
+        $today = $shiftContext['date'];
+        $todayCarbon = \Carbon\Carbon::parse($today);
+
         $existingAttendance = $this->getAttendances([
             'worker_id' => $worker->id,
             'date_from' => $today,
@@ -245,7 +254,6 @@ class AttendanceController extends Controller
         }
 
         // ── Cek hari libur sebelum menampilkan form check-in ──
-        $worker->load('department');
 
         // Libur nasional (kecuali dept standby)
         $holiday = \App\Models\Holiday::where('is_national', true)
@@ -270,7 +278,7 @@ class AttendanceController extends Controller
         }
 
         // Hari libur pola pegawai (off-day)
-        if ($worker->isOffDay(now())) {
+        if ($worker->isOffDay($todayCarbon)) {
             return redirect()->route('employee.attendance.index')
                 ->with('info', 'Hari ini adalah hari libur Anda sesuai jadwal kerja. Tidak perlu melakukan absensi.');
         }
@@ -282,8 +290,8 @@ class AttendanceController extends Controller
             ->whereDate('end_date', '>=', $today)
             ->first();
 
-        // Shift efektif hari ini (sudah termasuk tukar shift yang dieksekusi)
-        $todayShiftInfo = $worker->resolveShiftForDate($today);
+        // Shift efektif pada tanggal shift aktif (sudah termasuk tukar shift yang dieksekusi)
+        $todayShiftInfo = $shiftContext['shift_info'] ?? $worker->resolveShiftForDate($today);
 
         $locations = collect([(object) $this->getConfiguredLocation()]);
 
@@ -313,8 +321,8 @@ class AttendanceController extends Controller
             'date_to' => $today,
         ])->first();
 
-        // 2. Jika tidak ada atau sudah checkout, cek hari kemarin (untuk shift malam/overnight)
-        if (!$attendance || $attendance->check_out) {
+        // 2. Jika tidak ada, sudah checkout, atau bukan hadir, cek hari kemarin (untuk shift malam/overnight)
+        if (!$attendance || $attendance->check_out || $attendance->status !== 'present') {
             $yesterday = now()->subDay()->format('Y-m-d');
             $prevAttendance = $this->getAttendances([
                 'worker_id' => $worker->id,
@@ -490,7 +498,7 @@ class AttendanceController extends Controller
 
         // Verify this attendance belongs to the logged-in worker
         if ($attendance->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk mengubah data presensi ini.');
         }
 
         // Prevent check-out for non-present statuses
@@ -618,7 +626,7 @@ class AttendanceController extends Controller
 
         // Verify this attendance belongs to the logged-in worker
         if ($attendance->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat foto presensi ini.');
         }
 
         // Load relationships
@@ -648,7 +656,7 @@ class AttendanceController extends Controller
 
         $attendance = $this->getAttendanceById($id);
         if (!$attendance || $attendance->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat foto presensi ini.');
         }
 
         $photo = $attendance->photos()
@@ -1159,14 +1167,15 @@ class AttendanceController extends Controller
 
         try {
             $workerId = (string) $data['worker_id'];
-            $today = now()->format('Y-m-d');
-
             $worker = \App\Models\Worker::with('department')->find($workerId);
             if (!$worker) {
                 throw new \Exception('Data pekerja tidak ditemukan.');
             }
 
-            if ($worker->isOffDay(now())) {
+            // Tanggal shift: setelah tengah malam pada shift malam, tanggalnya masih kemarin.
+            $today = $worker->resolveShiftContextAt(now())['date'];
+
+            if ($worker->isOffDay(\Carbon\Carbon::parse($today))) {
                 throw new \Exception('Hari ini termasuk hari libur Anda.');
             }
 
@@ -1227,12 +1236,6 @@ class AttendanceController extends Controller
             }
 
             $shiftStartDateTime = \Carbon\Carbon::parse($today . ' ' . $schedule['start_time']);
-            if (!empty($schedule['is_overnight'])) {
-                $shiftEndDateTimeToday = \Carbon\Carbon::parse($today . ' ' . $schedule['end_time']);
-                if ($checkInTime->lessThan($shiftEndDateTimeToday)) {
-                    $shiftStartDateTime = $shiftStartDateTime->copy()->subDay();
-                }
-            }
 
             if ($status === 'present') {
                 $checkInWindowBeforeMinutes = (int) round((float) config('attendance.check_in_window_before_hours', 0.5) * 60);

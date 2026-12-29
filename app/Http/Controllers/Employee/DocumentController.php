@@ -51,7 +51,7 @@ class DocumentController extends Controller
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $documentsQuery->where(function ($query) use ($search) {
-                $query->where('document_number', 'like', "%{$search}%")
+                $query->where('file_name', 'like', "%{$search}%")
                     ->orWhere('status', 'like', "%{$search}%")
                     ->orWhere('notes', 'like', "%{$search}%")
                     ->orWhereHas('documentType', function ($inner) use ($search) {
@@ -192,7 +192,7 @@ class DocumentController extends Controller
                 $documentType = \App\Models\DocumentType::find($validated['document_type_id']);
                 return back()
                     ->withInput()
-                    ->with('error', "Anda sudah memiliki dokumen {$documentType->name} yang aktif. Upload ulang hanya bisa dilakukan jika dokumen sebelumnya sudah kadaluarsa atau ditolak.");
+                    ->with('error', "Anda sudah memiliki dokumen {$documentType->name} yang aktif. Unggah ulang hanya bisa dilakukan jika dokumen sebelumnya sudah kedaluwarsa atau ditolak.");
             }
 
             $file = $request->file('file');
@@ -218,12 +218,12 @@ class DocumentController extends Controller
             ]);
 
             return redirect()->route('employee.documents.index')
-                ->with('success', 'Dokumen berhasil diupload dan sedang menunggu verifikasi!');
+                ->with('success', 'Dokumen berhasil diunggah dan sedang menunggu verifikasi!');
 
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Gagal upload dokumen: ' . $e->getMessage());
+                ->with('error', 'Gagal mengunggah dokumen: ' . $e->getMessage());
         }
     }
 
@@ -244,7 +244,7 @@ class DocumentController extends Controller
 
         // Verify ownership
         if ($document->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat dokumen ini.');
         }
 
         return view('employee.documents.show', compact('document'));
@@ -288,7 +288,7 @@ class DocumentController extends Controller
 
         // Verify ownership
         if ($document->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk mengunduh dokumen ini.');
         }
 
         $disk = Storage::disk('public');
@@ -322,7 +322,7 @@ class DocumentController extends Controller
         $document = WorkerDocument::with(['worker', 'documentType', 'verifier'])->findOrFail($id);
 
         if ($document->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk menghapus dokumen ini.');
         }
 
         $path = (string) $document->file_path;
@@ -356,12 +356,12 @@ class DocumentController extends Controller
 
             // Verify ownership
             if ($document->worker_id !== $worker->id) {
-                abort(403, 'Unauthorized');
+                abort(403, 'Anda tidak memiliki akses untuk melihat dokumen ini.');
             }
 
             // Only pending can be deleted
             if ($document->status !== 'pending') {
-                return back()->with('error', 'Hanya dokumen yang masih pending yang bisa dihapus.');
+                return back()->with('error', 'Hanya dokumen yang masih menunggu verifikasi yang bisa dihapus.');
             }
 
             if ($document->file_path) {

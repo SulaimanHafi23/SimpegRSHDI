@@ -15,7 +15,7 @@ class DocumentApprovalController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('permission:document.approve');
+        $this->middleware('permission:worker-document.manage');
     }
 
     public function index(Request $request)
@@ -116,7 +116,7 @@ class DocumentApprovalController extends Controller
         // Department restriction applies only for manager-scoped users.
         $departmentId = $this->getManagerDepartmentFilter();
         if ($departmentId && (string) $document->worker->department_id !== (string) $departmentId) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat dokumen ini.');
         }
 
         return view('approvals.documents.show', compact('document'));
@@ -141,11 +141,19 @@ class DocumentApprovalController extends Controller
                 return back()->with('error', 'Anda tidak memiliki akses untuk memverifikasi dokumen ini.');
             }
 
+            if (Auth::user()->worker_id && (string) $document->worker_id === (string) Auth::user()->worker_id) {
+                return back()->with('error', 'Anda tidak dapat memverifikasi dokumen milik Anda sendiri.');
+            }
+
+            if ($document->status !== 'pending') {
+                return back()->with('error', 'Hanya dokumen berstatus menunggu yang dapat diverifikasi.');
+            }
+
             $document->update([
                 'status' => 'verified',
                 'verified_by' => Auth::id(),
                 'verified_at' => now(),
-                'verification_notes' => $request->input('verification_notes'),
+                'notes' => $request->input('verification_notes') ?? $document->notes,
             ]);
 
             return redirect()
@@ -175,11 +183,19 @@ class DocumentApprovalController extends Controller
                 return back()->with('error', 'Anda tidak memiliki akses untuk menolak dokumen ini.');
             }
 
+            if (Auth::user()->worker_id && (string) $document->worker_id === (string) Auth::user()->worker_id) {
+                return back()->with('error', 'Anda tidak dapat menolak dokumen milik Anda sendiri.');
+            }
+
+            if ($document->status !== 'pending') {
+                return back()->with('error', 'Hanya dokumen berstatus menunggu yang dapat ditolak.');
+            }
+
             $document->update([
                 'status' => 'rejected',
                 'verified_by' => Auth::id(),
                 'verified_at' => now(),
-                'rejection_reason' => $request->input('rejection_reason'),
+                'notes' => $request->input('rejection_reason'),
             ]);
 
             return redirect()

@@ -15,6 +15,8 @@ class LeaveRequest extends Model
 
     protected $fillable = [
         'worker_id',
+        'manager_id',
+        'manager_verified_at',
         'leave_type_id',
         'start_date',
         'end_date',
@@ -31,6 +33,7 @@ class LeaveRequest extends Model
         'start_date' => 'date',
         'end_date' => 'date',
         'total_days' => 'integer',
+        'manager_verified_at' => 'datetime',
         'approved_at' => 'datetime',
     ];
 

@@ -215,13 +215,17 @@ class LeaveApprovalWorkflowTest extends TestCase
     #[Test]
     public function hr_can_see_approval_list_for_all_departments()
     {
+        // HR sees manager_verified (and finalized) leaves from all departments
+        $this->pendingLeaveDeptA->update(['status' => 'manager_verified', 'manager_id' => $this->managerUserDeptA->id, 'manager_verified_at' => now()]);
+        $this->pendingLeaveDeptB->update(['status' => 'manager_verified', 'manager_id' => $this->managerUserDeptB->id, 'manager_verified_at' => now()]);
+
         $response = $this->actingAs($this->hrUser)
             ->get(route('approvals.leaves.index'));
 
         $response->assertStatus(200);
         $response->assertViewIs('approvals.leaves.index');
 
-        // HR should see both departments' leaves
+        // HR should see both departments' verified leaves
         $leaves = $response->viewData('leaves');
         $leaveIds = $leaves->pluck('id')->toArray();
 
@@ -232,16 +236,14 @@ class LeaveApprovalWorkflowTest extends TestCase
     #[Test]
     public function manager_can_approve_leave_in_own_department()
     {
+        // Stage 1: Manager verifies pending leave in own department
         $this->actingAs($this->managerUserDeptA)
-            ->post(route('approvals.leaves.approve', $this->pendingLeaveDeptA->id), [
-                'approval_notes' => 'Approved by manager A',
-            ]);
+            ->post(route('approvals.leaves.verify', $this->pendingLeaveDeptA->id));
 
-        // Verify leave is approved (database change is the actual success)
         $this->pendingLeaveDeptA->refresh();
-        $this->assertEquals('approved', $this->pendingLeaveDeptA->status);
-        $this->assertEquals($this->managerUserDeptA->id, $this->pendingLeaveDeptA->approved_by);
-        $this->assertNotNull($this->pendingLeaveDeptA->approved_at);
+        $this->assertEquals('manager_verified', $this->pendingLeaveDeptA->status);
+        $this->assertEquals($this->managerUserDeptA->id, $this->pendingLeaveDeptA->manager_id);
+        $this->assertNotNull($this->pendingLeaveDeptA->manager_verified_at);
     }
 
     #[Test]
@@ -268,6 +270,13 @@ class LeaveApprovalWorkflowTest extends TestCase
     #[Test]
     public function hr_can_approve_leave_from_any_department()
     {
+        // Stage 1 verified by manager B, then Stage 2 approved by HR
+        $this->pendingLeaveDeptB->update([
+            'status' => 'manager_verified',
+            'manager_id' => $this->managerUserDeptB->id,
+            'manager_verified_at' => now(),
+        ]);
+
         $this->actingAs($this->hrUser)
             ->post(route('approvals.leaves.approve', $this->pendingLeaveDeptB->id), [
                 'approval_notes' => 'Approved by HR',
@@ -296,14 +305,17 @@ class LeaveApprovalWorkflowTest extends TestCase
     #[Test]
     public function cannot_approve_already_approved_leave()
     {
-        // First approval
+        // Stage 1: Manager verifies, Stage 2: HR approves
         $this->actingAs($this->managerUserDeptA)
+            ->post(route('approvals.leaves.verify', $this->pendingLeaveDeptA->id));
+
+        $this->actingAs($this->hrUser)
             ->post(route('approvals.leaves.approve', $this->pendingLeaveDeptA->id), [
-                'approval_notes' => 'First approval',
+                'approval_notes' => 'First approval by HR',
             ]);
 
         // Try to approve again
-        $response = $this->actingAs($this->managerUserDeptA)
+        $response = $this->actingAs($this->hrUser)
             ->post(route('approvals.leaves.approve', $this->pendingLeaveDeptA->id), [
                 'approval_notes' => 'Second approval',
             ]);
@@ -311,10 +323,10 @@ class LeaveApprovalWorkflowTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('error');
 
-        // Verify only one approval by first manager
+        // Verify only one approval by HR
         $this->pendingLeaveDeptA->refresh();
         $this->assertEquals('approved', $this->pendingLeaveDeptA->status);
-        $this->assertEquals($this->managerUserDeptA->id, $this->pendingLeaveDeptA->approved_by);
+        $this->assertEquals($this->hrUser->id, $this->pendingLeaveDeptA->approved_by);
     }
 
     #[Test]

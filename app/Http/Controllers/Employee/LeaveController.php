@@ -90,17 +90,17 @@ class LeaveController extends Controller
 
         $leaveTypes = LeaveType::where('is_active', true)->orderBy('name')->get();
 
-        // Calculate days used per leave type this year (approved + pending)
+        // Calculate days used per leave type this year (approved + manager_verified + pending)
         $usedDays = \App\Models\LeaveRequest::where('worker_id', $worker->id)
             ->whereYear('start_date', now()->year)
-            ->whereIn('status', ['approved', 'pending'])
+            ->whereIn('status', ['approved', 'manager_verified', 'pending'])
             ->groupBy('leave_type_id')
             ->selectRaw('leave_type_id, COALESCE(SUM(total_days), 0) as used_days')
             ->pluck('used_days', 'leave_type_id');
 
         $blockedLeaveDates = [];
         $pendingOrApprovedLeaves = \App\Models\LeaveRequest::where('worker_id', $worker->id)
-            ->whereIn('status', ['approved', 'pending'])
+            ->whereIn('status', ['approved', 'manager_verified', 'pending'])
             ->get(['start_date', 'end_date']);
 
         foreach ($pendingOrApprovedLeaves as $leave) {
@@ -148,8 +148,8 @@ class LeaveController extends Controller
             if ($leaveType->max_days_per_year) {
                 $usedDays = LeaveRequest::where('worker_id', $worker->id)
                     ->where('leave_type_id', $validated['leave_type_id'])
-                    ->whereYear('start_date', now()->year)
-                    ->whereIn('status', ['approved', 'pending'])
+                    ->whereYear('start_date', $startDate->year)
+                    ->whereIn('status', ['approved', 'manager_verified', 'pending'])
                     ->sum('total_days');
 
                 $balance = max(0, $leaveType->max_days_per_year - $usedDays);
@@ -160,26 +160,25 @@ class LeaveController extends Controller
                 }
             }
 
-            // Validate days notice
+            // Validate days notice & disallow backdated dates (same-day allowed if days_notice == 0)
             $startOfDay = Carbon::parse($validated['start_date'])->startOfDay();
             $today = now()->startOfDay();
             $daysUntilStart = $today->diffInDays($startOfDay, false);
 
-            if ($startOfDay->isFuture() && $daysUntilStart < $leaveType->days_notice) {
-                return back()
-                    ->withInput()
-                    ->with('error', "Permohonan cuti harus diajukan minimal {$leaveType->days_notice} hari sebelumnya.");
-            }
-
-            // Don't allow backdated leave requests
-            if ($startOfDay->isPast()) {
+            if ($startOfDay->lt($today)) {
                 return back()
                     ->withInput()
                     ->with('error', 'Tidak dapat mengajukan cuti untuk tanggal yang sudah lewat.');
             }
 
+            if ($daysUntilStart < (int) ($leaveType->days_notice ?? 0)) {
+                return back()
+                    ->withInput()
+                    ->with('error', "Permohonan cuti harus diajukan minimal {$leaveType->days_notice} hari sebelumnya.");
+            }
+
             $hasOverlappingLeave = \App\Models\LeaveRequest::where('worker_id', $worker->id)
-                ->whereIn('status', ['pending', 'approved'])
+                ->whereIn('status', ['pending', 'manager_verified', 'approved'])
                 ->where(function ($query) use ($validated) {
                     $query->whereBetween('start_date', [$validated['start_date'], $validated['end_date']])
                         ->orWhereBetween('end_date', [$validated['start_date'], $validated['end_date']])
@@ -246,7 +245,7 @@ class LeaveController extends Controller
 
         // Verify this leave belongs to the logged-in worker
         if ($leave->worker_id !== $worker->id) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat permohonan cuti ini.');
         }
 
         return view('employee.leaves.show', compact('leave'));
@@ -270,12 +269,12 @@ class LeaveController extends Controller
 
             // Verify ownership
             if ($leave->worker_id !== $worker->id) {
-                abort(403, 'Unauthorized');
+                abort(403, 'Anda tidak memiliki akses untuk membatalkan permohonan cuti ini.');
             }
 
             // Only pending can be cancelled
             if ($leave->status !== 'pending') {
-                return back()->with('error', 'Hanya permohonan yang masih pending yang bisa dibatalkan.');
+                return back()->with('error', 'Hanya permohonan yang masih menunggu persetujuan yang bisa dibatalkan.');
             }
 
             $leave->update(['status' => 'cancelled']);

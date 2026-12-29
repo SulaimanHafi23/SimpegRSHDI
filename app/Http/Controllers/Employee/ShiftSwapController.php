@@ -230,15 +230,15 @@ class ShiftSwapController extends Controller
 
         // Verify it's an open request and not from current worker
         if ($swapRequest->target_worker_id !== null) {
-            return redirect()->route('employee.shift-swaps.index')->with('error', 'Ini bukan open request.');
+            return redirect()->route('employee.shift-swaps.index')->with('error', 'Ini bukan permintaan terbuka.');
         }
 
         if ($swapRequest->requester_id === $worker->id) {
-            return redirect()->route('employee.shift-swaps.index')->with('error', 'Anda tidak bisa menerima request sendiri.');
+            return redirect()->route('employee.shift-swaps.index')->with('error', 'Anda tidak bisa menerima permintaan sendiri.');
         }
 
         if ($swapRequest->status !== 'pending') {
-            return redirect()->route('employee.shift-swaps.index')->with('error', 'Request ini sudah tidak tersedia.');
+            return redirect()->route('employee.shift-swaps.index')->with('error', 'Permintaan ini sudah tidak tersedia.');
         }
 
         // Get worker's shifts for selection
@@ -264,9 +264,9 @@ class ShiftSwapController extends Controller
 
         try {
             $this->acceptOpenRequest($id, $worker->id, $request->input('target_shift_id'));
-            return redirect()->route('employee.shift-swaps.index')->with('success', 'Anda berhasil menerima open request. Menunggu persetujuan Manager/HR/Admin. Jadwal belum berubah sebelum approval final.');
+            return redirect()->route('employee.shift-swaps.index')->with('success', 'Anda berhasil menerima permintaan terbuka. Menunggu persetujuan Manager/HR/Admin. Jadwal belum berubah sebelum persetujuan akhir.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menerima request: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menerima permintaan: ' . $e->getMessage());
         }
     }
 
@@ -433,19 +433,21 @@ class ShiftSwapController extends Controller
     {
         $requester = Worker::find($data['requester_id'] ?? null);
         if (!$requester) {
-            throw new \Exception('Data requester tidak ditemukan.');
+            throw new \Exception('Data pemohon tidak ditemukan.');
         }
 
-        $requesterShift = WorkerShift::find($data['requester_shift_id'] ?? null);
+        $requesterShift = WorkerShift::where('id', $data['requester_shift_id'] ?? null)
+            ->where('worker_id', $requester->id)
+            ->first();
         if (!$requesterShift) {
-            throw new \Exception('Jadwal requester tidak ditemukan.');
+            throw new \Exception('Jadwal pemohon tidak ditemukan atau bukan milik Anda.');
         }
 
         $targetWorker = null;
         if (!empty($data['target_worker_id'])) {
             $targetWorker = Worker::find($data['target_worker_id']);
             if (!$targetWorker) {
-                throw new \Exception('Target worker tidak ditemukan.');
+                throw new \Exception('Pegawai tujuan tidak ditemukan.');
             }
 
             if ($requester->department_id !== $targetWorker->department_id) {
@@ -454,9 +456,13 @@ class ShiftSwapController extends Controller
         }
 
         if (!empty($data['target_shift_id'])) {
-            $targetShift = WorkerShift::find($data['target_shift_id']);
+            $targetShiftQuery = WorkerShift::where('id', $data['target_shift_id']);
+            if ($targetWorker) {
+                $targetShiftQuery->where('worker_id', $targetWorker->id);
+            }
+            $targetShift = $targetShiftQuery->first();
             if (!$targetShift) {
-                throw new \Exception('Target shift tidak ditemukan.');
+                throw new \Exception('Target shift tidak ditemukan atau bukan milik pegawai tujuan.');
             }
         }
 
@@ -483,7 +489,7 @@ class ShiftSwapController extends Controller
                 action: 'created',
                 newStatus: 'pending',
                 userId: Auth::id(),
-                notes: 'Swap request created',
+                notes: 'Permintaan tukar shift dibuat',
                 metadata: [
                     'requester_id' => $requester->id,
                     'requester_name' => $requester->name,
@@ -521,15 +527,15 @@ class ShiftSwapController extends Controller
         $swap = ShiftSwapRequest::findOrFail($swapId);
 
         if ($swap->target_worker_id !== null) {
-            throw new \Exception('Ini bukan open request.');
+            throw new \Exception('Ini bukan permintaan terbuka.');
         }
 
         if ($swap->requester_id === $workerId) {
-            throw new \Exception('Anda tidak bisa menerima request Anda sendiri.');
+            throw new \Exception('Anda tidak bisa menerima permintaan Anda sendiri.');
         }
 
         if ($swap->status !== 'pending') {
-            throw new \Exception('Request ini sudah tidak tersedia.');
+            throw new \Exception('Permintaan ini sudah tidak tersedia.');
         }
 
         $targetShift = WorkerShift::where('id', $targetShiftId)
@@ -544,17 +550,23 @@ class ShiftSwapController extends Controller
         $acceptingWorker = Worker::findOrFail($workerId);
 
         if (!$requester || $requester->department_id !== $acceptingWorker->department_id) {
-            throw new \Exception('Open request hanya dapat diterima oleh pegawai dari departemen yang sama.');
+            throw new \Exception('Permintaan terbuka hanya dapat diterima oleh pegawai dari departemen yang sama.');
         }
 
         $this->validateWorkerNoAbsenceConflicts(
             $workerId,
             $this->getSwapDates($swap),
-            'menerima open request tukar shift'
+            'menerima permintaan terbuka tukar shift'
         );
 
         DB::beginTransaction();
         try {
+            $swap = ShiftSwapRequest::where('id', $swapId)->lockForUpdate()->firstOrFail();
+
+            if ($swap->target_worker_id !== null || $swap->status !== 'pending') {
+                throw new \Exception('Permintaan terbuka ini sudah diambil pegawai lain atau tidak lagi tersedia.');
+            }
+
             $oldStatus = $swap->status;
             $swap->target_worker_id = $workerId;
             $swap->target_shift_id = $targetShiftId;
@@ -568,7 +580,7 @@ class ShiftSwapController extends Controller
                 newStatus: $swap->status,
                 userId: Auth::id(),
                 oldStatus: $oldStatus,
-                notes: 'Open request accepted by another worker',
+                notes: 'Permintaan terbuka diterima oleh pegawai lain',
                 metadata: [
                     'target_worker_id' => $workerId,
                     'target_shift_id' => $targetShiftId,
@@ -595,11 +607,11 @@ class ShiftSwapController extends Controller
         $swap = ShiftSwapRequest::findOrFail($swapId);
 
         if ($swap->target_worker_id !== $workerId) {
-            throw new \Exception('Anda tidak berhak menerima swap request ini.');
+            throw new \Exception('Anda tidak berhak menerima permintaan tukar shift ini.');
         }
 
         if ($swap->status !== 'pending') {
-            throw new \Exception('Swap request ini tidak dalam status pending.');
+            throw new \Exception('Permintaan tukar shift ini tidak sedang menunggu respons.');
         }
 
         $this->validateWorkerNoAbsenceConflicts(
@@ -621,7 +633,7 @@ class ShiftSwapController extends Controller
                 newStatus: $swap->status,
                 userId: Auth::id(),
                 oldStatus: $oldStatus,
-                notes: 'Target worker accepted the swap request',
+                notes: 'Pegawai tujuan menerima permintaan tukar shift',
                 metadata: [
                     'target_worker_id' => $workerId,
                     'requires_manager_approval' => true,
@@ -647,11 +659,11 @@ class ShiftSwapController extends Controller
         $swap = ShiftSwapRequest::findOrFail($swapId);
 
         if ($swap->target_worker_id !== $workerId) {
-            throw new \Exception('Anda tidak berhak menolak swap request ini.');
+            throw new \Exception('Anda tidak berhak menolak permintaan tukar shift ini.');
         }
 
         if (!in_array($swap->status, ['pending', 'awaiting_approval'])) {
-            throw new \Exception('Swap request tidak dapat ditolak pada status saat ini.');
+            throw new \Exception('Permintaan tukar shift tidak dapat ditolak pada status saat ini.');
         }
 
         DB::beginTransaction();
@@ -675,7 +687,7 @@ class ShiftSwapController extends Controller
                 newStatus: 'rejected',
                 userId: Auth::id(),
                 oldStatus: $oldStatus,
-                notes: $reason ?? 'Target worker rejected the swap request',
+                notes: $reason ?? 'Pegawai tujuan menolak permintaan tukar shift',
                 metadata: [
                     'target_worker_id' => $workerId,
                     'rejected_by' => 'target_worker',
@@ -699,11 +711,11 @@ class ShiftSwapController extends Controller
         $swap = ShiftSwapRequest::findOrFail($swapId);
 
         if ($swap->requester_id !== $workerId) {
-            throw new \Exception('Hanya requester yang dapat membatalkan swap request.');
+            throw new \Exception('Hanya pemohon yang dapat membatalkan permintaan tukar shift.');
         }
 
-        if (in_array($swap->status, ['executed', 'cancelled'])) {
-            throw new \Exception('Swap request tidak dapat dibatalkan pada status saat ini.');
+        if (in_array($swap->status, ['executed', 'cancelled', 'rejected', 'approved'], true)) {
+            throw new \Exception('Permintaan tukar shift tidak dapat dibatalkan pada status saat ini.');
         }
 
         DB::beginTransaction();
@@ -718,7 +730,7 @@ class ShiftSwapController extends Controller
                 newStatus: 'cancelled',
                 userId: Auth::id(),
                 oldStatus: $oldStatus,
-                notes: 'Requester cancelled the swap request',
+                notes: 'Pemohon membatalkan permintaan tukar shift',
                 metadata: [
                     'requester_id' => $workerId,
                     'cancelled_at' => Carbon::now()->toDateTimeString(),
@@ -754,23 +766,23 @@ class ShiftSwapController extends Controller
             $formattedDate = Carbon::parse($dateStr)->format('d M Y');
 
             $hasLeave = LeaveRequest::where('worker_id', $workerId)
-                ->whereIn('status', ['pending', 'approved'])
+                ->whereIn('status', ['pending', 'manager_verified', 'approved'])
                 ->whereDate('start_date', '<=', $dateStr)
                 ->whereDate('end_date', '>=', $dateStr)
                 ->exists();
 
             if ($hasLeave) {
-                throw new \Exception("Tidak dapat {$action} pada tanggal {$formattedDate} karena Anda memiliki pengajuan cuti pending/disetujui pada tanggal tersebut.");
+                throw new \Exception("Tidak dapat {$action} pada tanggal {$formattedDate} karena Anda memiliki pengajuan cuti yang masih menunggu atau sudah disetujui pada tanggal tersebut.");
             }
 
             $hasBusinessTrip = BusinessTrip::where('worker_id', $workerId)
-                ->whereIn('status', ['pending', 'approved'])
+                ->whereIn('status', ['pending', 'manager_verified', 'approved'])
                 ->whereDate('start_date', '<=', $dateStr)
                 ->whereDate('end_date', '>=', $dateStr)
                 ->exists();
 
             if ($hasBusinessTrip) {
-                throw new \Exception("Tidak dapat {$action} pada tanggal {$formattedDate} karena Anda memiliki pengajuan perjalanan dinas pending/disetujui pada tanggal tersebut.");
+                throw new \Exception("Tidak dapat {$action} pada tanggal {$formattedDate} karena Anda memiliki pengajuan perjalanan dinas yang masih menunggu atau sudah disetujui pada tanggal tersebut.");
             }
         }
     }

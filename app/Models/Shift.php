@@ -26,7 +26,7 @@ class Shift extends Model
     protected $casts = [
         'start_time' => 'datetime:H:i:s',
         'end_time' => 'datetime:H:i:s',
-        'total_hours' => 'integer',
+        'total_hours' => 'float',
         'grace_period_minutes' => 'integer',
         'is_overnight' => 'boolean',
         'is_active' => 'boolean',

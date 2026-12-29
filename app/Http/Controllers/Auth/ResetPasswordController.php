@@ -40,6 +40,11 @@ class ResetPasswordController extends Controller
             'password.confirmed'  => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
+        $targetUser = \App\Models\User::where('email', strtolower(trim((string) $request->input('email'))))->first();
+        if (!$targetUser || !$targetUser->is_active) {
+            return back()->withErrors(['email' => 'Akun tidak aktif atau tidak ditemukan dalam sistem.']);
+        }
+
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user, $password) {

@@ -17,7 +17,7 @@
             </h1>
         </div>
         <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            <x-export-buttons :route="route('employee.attendance.export')" title="Export Absensi">
+            <x-export-buttons :route="route('employee.attendance.export')" title="Ekspor Absensi">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
                     <select name="status" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
@@ -31,14 +31,14 @@
                     </select>
                 </div>
             </x-export-buttons>
-            @if(isset($todayOffInfo) && $todayOffInfo)
-                {{-- Hari libur — tidak perlu tombol check-in --}}
-            @elseif(isset($activeAttendance) && $activeAttendance && $activeAttendance->status === 'present')
+            @if(isset($activeAttendance) && $activeAttendance && $activeAttendance->status === 'present')
                 <a href="{{ route('employee.attendance.check-out-form') }}"
                    class="w-full sm:w-auto inline-flex items-center justify-center px-4 sm:px-5 py-2 sm:py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150">
                     <i class="fas fa-sign-out-alt mr-2 text-xs sm:text-sm"></i>
                     Check Out
                 </a>
+            @elseif(isset($todayOffInfo) && $todayOffInfo)
+                {{-- Hari libur — tidak perlu tombol check-in --}}
             @else
                 <a href="{{ route('employee.attendance.check-in-form') }}"
                    class="w-full sm:w-auto inline-flex items-center justify-center px-4 sm:px-5 py-2 sm:py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150">
@@ -145,7 +145,7 @@
                 <p class="text-sm sm:text-base font-semibold text-gray-800">Statistik Kehadiran {{ \Carbon\Carbon::parse($filters['date_from'])->translatedFormat('F Y') }}</p>
             </div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
             <div class="bg-gray-50 rounded-xl p-4 sm:p-5 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
@@ -209,6 +209,17 @@
                     </div>
                     <div class="bg-red-100 p-2 sm:p-3 rounded-lg">
                         <i class="fas fa-times-circle text-red-600 text-base sm:text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-purple-50 rounded-xl p-4 sm:p-5 border border-purple-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-purple-700 mb-1">Cuti/Sakit/Izin</p>
+                        <p class="text-xl sm:text-2xl font-bold text-purple-600">{{ $summary['excused'] ?? 0 }}</p>
+                    </div>
+                    <div class="bg-purple-100 p-2 sm:p-3 rounded-lg">
+                        <i class="fas fa-calendar-check text-purple-600 text-base sm:text-xl"></i>
                     </div>
                 </div>
             </div>

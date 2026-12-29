@@ -176,12 +176,15 @@ class LeaveRequestController extends Controller
 
             // Only manager can verify pending requests
             $user = Auth::user();
+            if ($user->worker_id && (string) $leaveRequest->worker_id === (string) $user->worker_id) {
+                throw new \Exception('Anda tidak dapat memverifikasi pengajuan cuti milik Anda sendiri.');
+            }
             if ($user->hasRole(['Super Admin', 'Admin', 'admin', 'HR', 'hr'])) {
                 throw new \Exception('Hanya manager yang dapat melakukan verifikasi awal.');
             }
 
             if ($leaveRequest->status !== 'pending') {
-                throw new \Exception('Hanya permohonan cuti yang berstatus pending yang dapat diverifikasi.');
+                throw new \Exception('Hanya permohonan cuti yang masih menunggu persetujuan yang dapat diverifikasi.');
             }
 
             // Mark as manager_verified
@@ -216,6 +219,9 @@ class LeaveRequestController extends Controller
 
             // Only HR can approve (not manager)
             $user = Auth::user();
+            if ($user->worker_id && (string) $leaveRequest->worker_id === (string) $user->worker_id) {
+                throw new \Exception('Anda tidak dapat menyetujui pengajuan cuti milik Anda sendiri.');
+            }
             if ($user->hasRole(['Manager', 'manager']) && !$user->hasRole(['Super Admin', 'Admin', 'admin', 'HR', 'hr'])) {
                 throw new \Exception('Hanya HR yang dapat menyetujui permohonan cuti yang sudah diverifikasi.');
             }
@@ -282,7 +288,7 @@ class LeaveRequestController extends Controller
 
             if ($leaveRequest->status !== $requiredStatus) {
                 if ($isManager) {
-                    throw new \Exception('Hanya permohonan cuti yang masih pending yang dapat ditolak oleh manager.');
+                    throw new \Exception('Hanya permohonan cuti yang masih menunggu persetujuan yang dapat ditolak oleh manager.');
                 }
 
                 throw new \Exception('Hanya permohonan cuti yang sudah diverifikasi oleh manager yang dapat ditolak.');
@@ -443,8 +449,8 @@ class LeaveRequestController extends Controller
             if ($leaveType->max_days_per_year) {
                 $usedDays = LeaveRequest::where('worker_id', $validated['worker_id'])
                     ->where('leave_type_id', $validated['leave_type_id'])
-                    ->whereYear('start_date', now()->year)
-                    ->whereIn('status', ['approved', 'pending'])
+                    ->whereYear('start_date', $startDate->year)
+                    ->whereIn('status', ['approved', 'manager_verified', 'pending'])
                     ->sum('total_days');
 
                 $balance = max(0, $leaveType->max_days_per_year - $usedDays);
@@ -457,16 +463,16 @@ class LeaveRequestController extends Controller
             $today = now()->startOfDay();
             $daysUntilStart = $today->diffInDays($startOfDay, false);
 
-            if ($startOfDay->isFuture() && $daysUntilStart < $leaveType->days_notice) {
-                throw new \Exception("Permohonan cuti harus diajukan minimal {$leaveType->days_notice} hari sebelumnya.");
-            }
-
-            if ($startOfDay->isPast()) {
+            if ($startOfDay->lt($today)) {
                 throw new \Exception('Tidak dapat mengajukan cuti untuk tanggal yang sudah lewat.');
             }
 
+            if ($daysUntilStart < (int) ($leaveType->days_notice ?? 0)) {
+                throw new \Exception("Permohonan cuti harus diajukan minimal {$leaveType->days_notice} hari sebelumnya.");
+            }
+
             $overlapping = LeaveRequest::where('worker_id', $validated['worker_id'])
-                ->whereIn('status', ['pending', 'approved'])
+                ->whereIn('status', ['pending', 'manager_verified', 'approved'])
                 ->where(function ($q) use ($validated) {
                     $q->whereBetween('start_date', [$validated['start_date'], $validated['end_date']])
                         ->orWhereBetween('end_date', [$validated['start_date'], $validated['end_date']])
@@ -526,16 +532,16 @@ class LeaveRequestController extends Controller
         try {
             $leaveRequest = LeaveRequest::findOrFail($id);
 
+            if ($leaveRequest->status !== 'cancelled') {
+                return back()->with('error', 'Hanya permohonan cuti yang sudah dibatalkan yang dapat dihapus.');
+            }
+
             if ($leaveRequest->attachment_path) {
                 if (Storage::exists($leaveRequest->attachment_path)) {
                     Storage::delete($leaveRequest->attachment_path);
                 } elseif (Storage::disk('public')->exists($leaveRequest->attachment_path)) {
                     Storage::disk('public')->delete($leaveRequest->attachment_path);
                 }
-            }
-
-            if ($leaveRequest->status !== 'cancelled') {
-                return back()->with('error', 'Hanya permohonan cuti yang sudah dibatalkan yang dapat dihapus.');
             }
 
             $leaveRequest->delete();
@@ -562,7 +568,7 @@ class LeaveRequestController extends Controller
                 return back()->with('error', 'Super Admin hanya dapat menghapus data, tidak dapat memberikan persetujuan.');
             }
             if (!in_array($leaveRequest->status, ['pending', 'manager_verified'])) {
-                throw new \Exception('Hanya permohonan cuti yang berstatus pending atau sudah diverifikasi manager yang dapat disetujui.');
+                throw new \Exception('Hanya permohonan cuti yang masih menunggu persetujuan atau sudah diverifikasi manager yang dapat disetujui.');
             }
             
             // If we enforce two-step verification, prevent HR from approving pending
@@ -622,7 +628,7 @@ class LeaveRequestController extends Controller
                 return back()->with('error', 'Super Admin hanya dapat menghapus data, tidak dapat menolak pengajuan.');
             }
             if (!in_array($leaveRequest->status, ['pending', 'manager_verified'])) {
-                throw new \Exception('Hanya permohonan cuti yang berstatus pending atau sudah diverifikasi manager yang dapat ditolak.');
+                throw new \Exception('Hanya permohonan cuti yang masih menunggu persetujuan atau sudah diverifikasi manager yang dapat ditolak.');
             }
             
             // If we enforce two-step verification, prevent HR from rejecting pending directly
@@ -673,8 +679,8 @@ class LeaveRequestController extends Controller
         try {
             $leaveRequest = LeaveRequest::findOrFail($id);
 
-            if (!in_array($leaveRequest->status, ['pending', 'approved'], true)) {
-                throw new \Exception('Hanya permohonan cuti yang berstatus pending atau approved yang dapat dibatalkan.');
+            if (!in_array($leaveRequest->status, ['pending', 'manager_verified', 'approved'], true)) {
+                throw new \Exception('Hanya permohonan cuti yang masih menunggu persetujuan atau sudah disetujui yang dapat dibatalkan.');
             }
 
             $leaveRequest->update(['status' => 'cancelled']);
@@ -746,7 +752,7 @@ class LeaveRequestController extends Controller
                     );
             }
         } catch (\Exception $e) {
-            return back()->with('error', 'Terjadi kesalahan saat export: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat ekspor: ' . $e->getMessage());
         }
     }
 
@@ -765,7 +771,7 @@ class LeaveRequestController extends Controller
             $usedDays = LeaveRequest::where('worker_id', $workerId)
                 ->where('leave_type_id', $leaveType->id)
                 ->whereYear('start_date', now()->year)
-                ->whereIn('status', ['approved', 'pending'])
+                ->whereIn('status', ['approved', 'manager_verified', 'pending'])
                 ->sum('total_days');
 
             $balances[$leaveType->id] = max(0, $leaveType->max_days_per_year - $usedDays);
@@ -825,7 +831,7 @@ class LeaveRequestController extends Controller
 
         // Only manager-scoped users are restricted to their own department.
         if ($managerDepartmentId && (string) $leaveRequest->worker->department_id !== (string) $managerDepartmentId) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat permohonan cuti ini.');
         }
     }
 }

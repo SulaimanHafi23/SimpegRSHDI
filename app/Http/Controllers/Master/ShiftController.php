@@ -55,9 +55,11 @@ class ShiftController extends Controller
                 'per_day_enabled' => 'nullable|boolean',
             ]);
 
-            // Convert checkbox value
+            // Convert checkbox value; auto-detect overnight when end_time < start_time
             $validated['is_active'] = $request->has('is_active') ? true : false;
-            $validated['is_overnight'] = $request->has('is_overnight') ? true : false;
+            $validated['is_overnight'] = $request->has('is_overnight')
+                ? $request->boolean('is_overnight')
+                : ($validated['end_time'] < $validated['start_time']);
 
             DB::beginTransaction();
 
@@ -71,34 +73,23 @@ class ShiftController extends Controller
 
             $shift = Shift::create($validated);
 
+            $perDayEnabled = $request->boolean('per_day_enabled');
+            if ($perDayEnabled) {
+                $this->syncDayTimes(
+                    $shift,
+                    $validated['day_times'] ?? [],
+                    array_keys($validated['day_active'] ?? [])
+                );
+            } else {
+                $this->syncDayTimes($shift, [], []);
+            }
+
             DB::commit();
             Cache::forget('master_shifts_active');
 
-            $result = [
-                'success' => true,
-                'message' => 'Shift berhasil ditambahkan',
-                'data' => $shift,
-            ];
-
-            if ($result['success']) {
-                $perDayEnabled = $request->boolean('per_day_enabled');
-                if ($perDayEnabled) {
-                    $this->syncDayTimes(
-                        $result['data'],
-                        $validated['day_times'] ?? [],
-                        array_keys($validated['day_active'] ?? [])
-                    );
-                } else {
-                    $this->syncDayTimes($result['data'], [], []);
-                }
-                return redirect()
-                    ->route('admin.master.shifts.index')
-                    ->with('success', $result['message']);
-            }
-
-            return back()
-                ->withInput()
-                ->with('error', $result['message']);
+            return redirect()
+                ->route('admin.master.shifts.index')
+                ->with('success', 'Shift berhasil ditambahkan');
         } catch (\Illuminate\Validation\ValidationException $e) {
             return back()
                 ->withInput()
@@ -182,37 +173,28 @@ class ShiftController extends Controller
             }
 
             $validated['is_active'] = $request->has('is_active') ? true : false;
-            $validated['is_overnight'] = $request->has('is_overnight') ? true : false;
+            $validated['is_overnight'] = $request->has('is_overnight')
+                ? $request->boolean('is_overnight')
+                : ($validated['end_time'] < $validated['start_time']);
             $shift->update($validated);
+
+            $perDayEnabled = $request->boolean('per_day_enabled');
+            if ($perDayEnabled) {
+                $this->syncDayTimes(
+                    $shift,
+                    $validated['day_times'] ?? [],
+                    array_keys($validated['day_active'] ?? [])
+                );
+            } else {
+                $this->syncDayTimes($shift, [], []);
+            }
 
             DB::commit();
             Cache::forget('master_shifts_active');
 
-            $result = [
-                'success' => true,
-                'message' => 'Shift berhasil diperbarui',
-                'data' => $shift,
-            ];
-
-            if ($result['success']) {
-                $perDayEnabled = $request->boolean('per_day_enabled');
-                if ($perDayEnabled) {
-                    $this->syncDayTimes(
-                        $result['data'],
-                        $validated['day_times'] ?? [],
-                        array_keys($validated['day_active'] ?? [])
-                    );
-                } else {
-                    $this->syncDayTimes($result['data'], [], []);
-                }
-                return redirect()
-                    ->route('admin.master.shifts.show', $id)
-                    ->with('success', $result['message']);
-            }
-
-            return back()
-                ->withInput()
-                ->with('error', $result['message']);
+            return redirect()
+                ->route('admin.master.shifts.show', $id)
+                ->with('success', 'Shift berhasil diperbarui');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()

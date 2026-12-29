@@ -151,7 +151,7 @@ class ShiftSwapApprovalController extends Controller
             $requesterDept = $swap->requester->department_id ?? null;
             $targetDept = $swap->targetWorker->department_id ?? null;
             if ((string) $requesterDept !== (string) $departmentId && (string) $targetDept !== (string) $departmentId) {
-                abort(403, 'Unauthorized');
+                abort(403, 'Anda tidak memiliki akses untuk melihat permintaan tukar shift ini.');
             }
         }
 
@@ -216,10 +216,7 @@ class ShiftSwapApprovalController extends Controller
                     ->with('success', 'Pertukaran shift berhasil dieksekusi.');
             }
 
-            // For pending swaps with no verification stage, approve directly (legacy support)
-            $this->approveByManager($id, $user->id, $request->input('notes'));
-            return redirect()->route('manager.shift-swap-approvals.index')
-                ->with('success', 'Permintaan tukar shift disetujui.');
+            throw new \Exception('Permintaan tukar shift harus diverifikasi Manager terlebih dahulu dan disetujui HR sebelum dieksekusi.');
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal menyetujui permintaan: ' . $e->getMessage());
         }
@@ -280,9 +277,9 @@ class ShiftSwapApprovalController extends Controller
             $reason = $request->input('reason', '');
             $this->revertSwap($id, $user->id, $reason);
             return redirect()->route('manager.shift-swap-approvals.index')
-                ->with('success', 'Pertukaran shift berhasil di-revert.');
+                ->with('success', 'Pertukaran shift berhasil dikembalikan seperti semula.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal me-revert pertukaran: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengembalikan pertukaran shift: ' . $e->getMessage());
         }
     }
 
@@ -409,17 +406,44 @@ class ShiftSwapApprovalController extends Controller
         });
     }
 
+    private function ensureSwapScopeAndNoSelfAction(ShiftSwapRequest $swap, User $actor): void
+    {
+        if ($actor->worker_id && (
+            (string) $swap->requester_id === (string) $actor->worker_id
+            || (string) $swap->target_worker_id === (string) $actor->worker_id
+        )) {
+            throw new \Exception('Anda tidak dapat memproses permintaan tukar shift yang melibatkan Anda sendiri.');
+        }
+
+        $departmentId = $this->getManagerDepartmentFilter();
+        if ($departmentId) {
+            $swap->loadMissing(['requester', 'targetWorker']);
+            $reqDept = (string) ($swap->requester?->department_id ?? '');
+            $targetDept = (string) ($swap->targetWorker?->department_id ?? '');
+            if ($reqDept !== (string) $departmentId && $targetDept !== (string) $departmentId) {
+                throw new \Exception('Anda tidak memiliki akses untuk memproses permintaan tukar shift di luar departemen Anda.');
+            }
+        }
+    }
+
     private function verifyByManager(string $swapId, string $managerId, ?string $notes = null): ShiftSwapRequest
     {
-        $swap = ShiftSwapRequest::findOrFail($swapId);
+        $swap = ShiftSwapRequest::with(['requester', 'targetWorker'])->findOrFail($swapId);
         $verifier = User::findOrFail($managerId);
 
         if (!$verifier->can('shift-swap.approve')) {
             throw new \Exception('Anda tidak berhak memverifikasi permintaan tukar shift ini.');
         }
 
+        $isHR = $verifier->hasRole(['HR', 'hr']) && !$verifier->hasRole(['Manager', 'manager']);
+        if ($isHR) {
+            throw new \Exception('Hanya Manager yang dapat melakukan verifikasi tahap pertama.');
+        }
+
+        $this->ensureSwapScopeAndNoSelfAction($swap, $verifier);
+
         if ($swap->status !== 'awaiting_approval') {
-            throw new \Exception('Hanya permintaan tukar shift yang berstatus awaiting approval yang dapat diverifikasi.');
+            throw new \Exception('Hanya permintaan tukar shift yang menunggu persetujuan yang dapat diverifikasi.');
         }
 
         DB::beginTransaction();
@@ -443,7 +467,7 @@ class ShiftSwapApprovalController extends Controller
                 newStatus: 'manager_verified',
                 userId: $managerId,
                 oldStatus: $oldStatus,
-                notes: $notes ?? 'Manager verified the swap request',
+                notes: $notes ?? 'Manager memverifikasi permintaan tukar shift',
                 metadata: [
                     'manager_id' => $managerId,
                     'verified_at' => Carbon::now()->toDateTimeString(),
@@ -488,11 +512,11 @@ class ShiftSwapApprovalController extends Controller
         }
 
         if ($swap->status !== 'awaiting_approval') {
-            throw new \Exception('Swap request tidak dalam status awaiting approval.');
+            throw new \Exception('Permintaan tukar shift tidak sedang menunggu persetujuan.');
         }
 
         if (!$swap->requires_manager_approval) {
-            throw new \Exception('Swap request ini tidak memerlukan persetujuan manager/HR.');
+            throw new \Exception('Permintaan tukar shift ini tidak memerlukan persetujuan manager atau HR.');
         }
 
         DB::beginTransaction();
@@ -516,7 +540,7 @@ class ShiftSwapApprovalController extends Controller
                 newStatus: 'approved',
                 userId: $managerId,
                 oldStatus: $oldStatus,
-                notes: $notes ?? 'Manager approved the swap request',
+                notes: $notes ?? 'Manager menyetujui permintaan tukar shift',
                 metadata: [
                     'manager_id' => $managerId,
                     'approved_at' => Carbon::now()->toDateTimeString(),
@@ -548,15 +572,17 @@ class ShiftSwapApprovalController extends Controller
 
     private function rejectByManager(string $swapId, string $managerId, string $reason): ShiftSwapRequest
     {
-        $swap = ShiftSwapRequest::findOrFail($swapId);
+        $swap = ShiftSwapRequest::with(['requester', 'targetWorker'])->findOrFail($swapId);
         $approver = User::findOrFail($managerId);
 
         if (!$approver->can('shift-swap.approve')) {
             throw new \Exception('Anda tidak berhak menolak permintaan tukar shift ini.');
         }
 
+        $this->ensureSwapScopeAndNoSelfAction($swap, $approver);
+
         if ($swap->status !== 'awaiting_approval') {
-            throw new \Exception('Swap request tidak dalam status awaiting approval.');
+            throw new \Exception('Permintaan tukar shift tidak sedang menunggu persetujuan.');
         }
 
         DB::beginTransaction();
@@ -614,8 +640,11 @@ class ShiftSwapApprovalController extends Controller
         $swap = ShiftSwapRequest::with(['requester', 'targetWorker', 'requesterShift', 'targetShift'])
             ->findOrFail($swapId);
 
+        $executor = User::findOrFail($executedByUserId);
+        $this->ensureSwapScopeAndNoSelfAction($swap, $executor);
+
         if (!in_array($swap->status, ['approved', 'accepted'])) {
-            throw new \Exception('Swap hanya dapat dieksekusi jika sudah approved/accepted.');
+            throw new \Exception('Tukar shift hanya dapat dieksekusi jika sudah disetujui atau diterima.');
         }
 
         if (!$swap->target_shift_id) {
@@ -646,7 +675,7 @@ class ShiftSwapApprovalController extends Controller
                     ],
                     [
                         'shift_id' => $targetShift->shift_id,
-                        'reason' => 'Tukar shift dengan ' . ($swap->targetWorker->full_name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
+                        'reason' => 'Tukar shift dengan ' . ($swap->targetWorker->name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
                         'created_by' => $executedByUserId,
                         'shift_swap_request_id' => $swap->id,
                     ]
@@ -660,7 +689,7 @@ class ShiftSwapApprovalController extends Controller
                         ],
                         [
                             'shift_id' => $requesterShift->shift_id,
-                            'reason' => 'Tukar shift dengan ' . ($swap->requester->full_name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
+                            'reason' => 'Tukar shift dengan ' . ($swap->requester->name ?? 'pegawai lain') . ': ' . ($swap->reason ?? ''),
                             'created_by' => $executedByUserId,
                             'shift_swap_request_id' => $swap->id,
                         ]
@@ -680,7 +709,7 @@ class ShiftSwapApprovalController extends Controller
                 newStatus: 'executed',
                 userId: $executedByUserId,
                 oldStatus: $oldStatus,
-                notes: 'Shift swap executed successfully (date-specific overrides created)',
+                notes: 'Tukar shift berhasil dieksekusi dan penyesuaian tanggal dibuat',
                 metadata: [
                     'requester_id' => $swap->requester_id,
                     'requester_original_shift' => $requesterShift->shift_id,
@@ -727,8 +756,11 @@ class ShiftSwapApprovalController extends Controller
         $swap = ShiftSwapRequest::with(['requester', 'targetWorker'])
             ->findOrFail($swapId);
 
+        $actor = User::findOrFail($revertedByUserId);
+        $this->ensureSwapScopeAndNoSelfAction($swap, $actor);
+
         if ($swap->status !== 'executed') {
-            throw new \Exception('Hanya swap yang sudah dieksekusi yang dapat di-revert.');
+            throw new \Exception('Hanya tukar shift yang sudah dieksekusi yang dapat dikembalikan.');
         }
 
         DB::beginTransaction();
@@ -736,13 +768,19 @@ class ShiftSwapApprovalController extends Controller
             $deletedCount = ShiftOverride::where('shift_swap_request_id', $swap->id)->delete();
 
             $oldStatus = $swap->status;
-            $swap->status = 'reverted';
+            $metadata = $swap->metadata ?? [];
+            $metadata['reverted'] = true;
+            $metadata['reverted_by'] = $revertedByUserId;
+            $metadata['reverted_at'] = Carbon::now()->toDateTimeString();
+            $metadata['revert_reason'] = $reason;
+            $swap->metadata = $metadata;
+            $swap->status = 'cancelled';
             $swap->save();
 
             ShiftSwapAuditLog::log(
                 shiftSwapRequestId: $swap->id,
                 action: 'reverted',
-                newStatus: 'reverted',
+                newStatus: 'cancelled',
                 userId: $revertedByUserId,
                 oldStatus: $oldStatus,
                 notes: 'Shift swap reverted - ' . ($reason ?: 'overrides removed') . " ({$deletedCount} overrides deleted)",

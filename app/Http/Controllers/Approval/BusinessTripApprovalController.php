@@ -152,7 +152,7 @@ class BusinessTripApprovalController extends Controller
 
         $departmentId = $this->getManagerDepartmentFilter();
         if ($departmentId && (string) $trip->worker->department_id !== (string) $departmentId) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Anda tidak memiliki akses untuk melihat permohonan perjalanan dinas ini.');
         }
 
         return view('approvals.business-trips.show', compact('trip'));
@@ -180,12 +180,16 @@ class BusinessTripApprovalController extends Controller
 
             // Only manager can verify pending requests
             $user = Auth::user();
-            if ($user->hasRole(['admin', 'hr'])) {
-                throw new \Exception('Hanya manager yang dapat melakukan verifikasi.');
+            if ($user->worker_id && (string) $trip->worker_id === (string) $user->worker_id) {
+                throw new \Exception('Anda tidak dapat memverifikasi permohonan perjalanan dinas milik Anda sendiri.');
+            }
+            $isHR = $user->hasRole(['HR', 'hr', 'Admin', 'admin', 'Super Admin']) || $user->can('dashboard.hr') || $user->can('dashboard.admin');
+            if ($isHR) {
+                throw new \Exception('Hanya manager yang dapat melakukan verifikasi tahap pertama.');
             }
 
             if ($trip->status !== 'pending') {
-                throw new \Exception('Hanya permohonan perjalanan dinas yang berstatus pending yang dapat diverifikasi.');
+                throw new \Exception('Hanya permohonan perjalanan dinas yang masih menunggu persetujuan yang dapat diverifikasi.');
             }
 
             // Mark as manager_verified
@@ -221,7 +225,11 @@ class BusinessTripApprovalController extends Controller
 
             // Only HR can approve (not manager)
             $user = Auth::user();
-            if ($user->hasRole('manager') && !$user->hasRole(['admin', 'hr'])) {
+            if ($user->worker_id && (string) $trip->worker_id === (string) $user->worker_id) {
+                throw new \Exception('Anda tidak dapat menyetujui permohonan perjalanan dinas milik Anda sendiri.');
+            }
+            $isHR = $user->hasRole(['HR', 'hr', 'Admin', 'admin']) || $user->can('dashboard.hr');
+            if (!$isHR) {
                 throw new \Exception('Hanya HR yang dapat menyetujui permohonan perjalanan dinas yang sudah diverifikasi.');
             }
 
@@ -266,12 +274,16 @@ class BusinessTripApprovalController extends Controller
             }
 
             $user = Auth::user();
-            $isManager = $user->hasRole('manager') && !$user->hasRole(['admin', 'hr']);
+            if ($user->worker_id && (string) $trip->worker_id === (string) $user->worker_id) {
+                throw new \Exception('Anda tidak dapat menolak permohonan perjalanan dinas milik Anda sendiri.');
+            }
+            $isHR = $user->hasRole(['HR', 'hr', 'Admin', 'admin']) || $user->can('dashboard.hr');
+            $isManager = !$isHR && ($user->hasRole(['Manager', 'manager']) || $user->can('dashboard.manager'));
             $requiredStatus = $isManager ? 'pending' : 'manager_verified';
 
             if ($trip->status !== $requiredStatus) {
                 if ($isManager) {
-                    throw new \Exception('Hanya permohonan perjalanan dinas yang masih pending yang dapat ditolak oleh manager.');
+                    throw new \Exception('Hanya permohonan perjalanan dinas yang masih menunggu persetujuan yang dapat ditolak oleh manager.');
                 }
 
                 throw new \Exception('Hanya permohonan perjalanan dinas yang sudah diverifikasi oleh manager yang dapat ditolak.');
@@ -401,7 +413,7 @@ class BusinessTripApprovalController extends Controller
                     );
             }
         } catch (\Exception $e) {
-            return back()->with('error', 'Terjadi kesalahan saat export: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat ekspor: ' . $e->getMessage());
         }
     }
 

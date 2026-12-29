@@ -60,8 +60,8 @@
                         </a>
                     @endcan
                     @can('attendance.checkin')
-                        @if(Route::has('employee.attendance.checkin'))
-                            <a href="{{ route('employee.attendance.checkin') }}" class="text-sm text-blue-600 hover:text-blue-700 px-4 py-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
+                        @if(Route::has('employee.attendance.check-in-form'))
+                            <a href="{{ route('employee.attendance.check-in-form') }}" class="text-sm text-blue-600 hover:text-blue-700 px-4 py-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
                                 <i class="fas fa-clock mr-1"></i> Absensi
                             </a>
                         @endif

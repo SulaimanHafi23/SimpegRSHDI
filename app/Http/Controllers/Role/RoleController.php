@@ -46,8 +46,6 @@ class RoleController extends Controller
 
             $role = Role::create([
                 'name' => $validated['name'],
-                'display_name' => $validated['display_name'] ?? null,
-                'description' => $validated['description'] ?? null,
                 'guard_name' => config('auth.defaults.guard', 'web'),
             ]);
 
@@ -62,7 +60,7 @@ class RoleController extends Controller
 
             return redirect()
                 ->route('admin.roles.index')
-                ->with('success', 'Role berhasil dibuat');
+                ->with('success', 'Peran berhasil dibuat');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error creating role: ' . $e->getMessage());
@@ -81,7 +79,7 @@ class RoleController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.roles.index')
-                ->with('error', 'Role tidak ditemukan');
+                ->with('error', 'Peran tidak ditemukan');
         }
     }
 
@@ -95,7 +93,7 @@ class RoleController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.roles.index')
-                ->with('error', 'Role tidak ditemukan');
+                ->with('error', 'Peran tidak ditemukan');
         }
     }
 
@@ -109,13 +107,11 @@ class RoleController extends Controller
             $role = Role::with('permissions', 'users')->findOrFail($id);
 
             if ($role->name === 'Super Admin') {
-                throw new \Exception('Role Super Admin tidak dapat diubah');
+                throw new \Exception('Peran Super Admin tidak dapat diubah');
             }
 
             $role->update([
                 'name' => $validated['name'],
-                'display_name' => $validated['display_name'] ?? null,
-                'description' => $validated['description'] ?? null,
             ]);
 
             $permissionNames = !empty($validated['permissions'])
@@ -129,7 +125,7 @@ class RoleController extends Controller
 
             return redirect()
                 ->route('admin.roles.show', $id)
-                ->with('success', 'Role berhasil diupdate');
+                ->with('success', 'Peran berhasil diperbarui');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error updating role: ' . $e->getMessage());
@@ -148,11 +144,11 @@ class RoleController extends Controller
             $role = Role::with('users')->findOrFail($id);
 
             if ($role->name === 'Super Admin') {
-                throw new \Exception('Role Super Admin tidak dapat dihapus');
+                throw new \Exception('Peran Super Admin tidak dapat dihapus');
             }
 
             if ($role->users()->count() > 0) {
-                throw new \Exception('Role masih digunakan oleh ' . $role->users()->count() . ' user');
+                throw new \Exception('Peran masih digunakan oleh ' . $role->users()->count() . ' pengguna');
             }
 
             $role->delete();
@@ -163,7 +159,7 @@ class RoleController extends Controller
 
             return redirect()
                 ->route('admin.roles.index')
-                ->with('success', 'Role berhasil dihapus');
+                ->with('success', 'Peran berhasil dihapus');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error deleting role: ' . $e->getMessage());

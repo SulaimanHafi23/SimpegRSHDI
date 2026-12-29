@@ -48,6 +48,8 @@ class ShiftSwapRequest extends Model
         'manager_verified_at' => 'datetime',
         'approved_at' => 'datetime',
         'manager_approved_at' => 'datetime',
+        'manager_verified_at' => 'datetime',
+        'approved_at' => 'datetime',
         'executed_at' => 'datetime',
     ];
 
@@ -94,6 +96,11 @@ class ShiftSwapRequest extends Model
     public function manager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'manager_id');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     public function executedBy(): BelongsTo

@@ -48,20 +48,15 @@ class LoginController extends Controller
 
             $user = User::where($loginField, $credentials[$loginField])->first();
 
-            if (!$user) {
+            if (!$user || !Hash::check($credentials['password'], $user->password)) {
                 $result = [
                     'success' => false,
-                    'message' => 'Username atau password tidak sesuai.',
+                    'message' => 'Nama pengguna atau kata sandi tidak sesuai.',
                 ];
             } elseif (!$user->is_active) {
                 $result = [
                     'success' => false,
                     'message' => 'Akun Anda tidak aktif. Silakan hubungi administrator.',
-                ];
-            } elseif (!Hash::check($credentials['password'], $user->password)) {
-                $result = [
-                    'success' => false,
-                    'message' => 'Username atau password tidak sesuai.',
                 ];
             } elseif (!Auth::attempt($credentials, $remember)) {
                 $result = [
@@ -74,7 +69,7 @@ class LoginController extends Controller
 
                 $result = [
                     'success' => true,
-                    'message' => 'Login berhasil!',
+                    'message' => 'Berhasil masuk!',
                     'user' => $user,
                 ];
             }
@@ -89,16 +84,18 @@ class LoginController extends Controller
             $request->session()->regenerate();
 
             // Log login event
-            AuditLog::log('login', 'User berhasil login', $result['user']);
+            AuditLog::log('login', 'Pengguna berhasil masuk', $result['user']);
 
             // Always send the user to the default dashboard for their role.
             // This avoids stale intended URLs from expired sessions.
             return redirect()->to($this->getRedirectUrl($result['user']));
 
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Login error: ' . $e->getMessage());
+
             return back()
                 ->withInput($request->only('login', 'remember_me'))
-                ->withErrors(['login' => 'Terjadi kesalahan: ' . $e->getMessage()]);
+                ->withErrors(['login' => 'Terjadi kesalahan saat memproses login. Silakan coba lagi.']);
         }
     }
 
@@ -111,7 +108,7 @@ class LoginController extends Controller
 
         // Log logout event before invalidating session
         if ($user) {
-            AuditLog::log('logout', 'User logout', $user);
+            AuditLog::log('logout', 'Pengguna keluar', $user);
         }
 
         Auth::logout();
@@ -120,7 +117,7 @@ class LoginController extends Controller
         request()->session()->regenerateToken();
 
         return redirect()->route('login')
-            ->with('success', 'Logout berhasil!');
+            ->with('success', 'Berhasil keluar!');
     }
 
     /**

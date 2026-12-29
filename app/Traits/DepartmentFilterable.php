@@ -28,12 +28,13 @@ trait DepartmentFilterable
             return null;
         }
 
-        // Get manager's department from their worker profile
+        // Get manager's department from their worker profile.
+        // Fail closed with impossible UUID if manager has no linked department.
         if ($user->worker && $user->worker->department_id) {
             return $user->worker->department_id;
         }
 
-        return null;
+        return '00000000-0000-0000-0000-000000000000';
     }
 
     /**

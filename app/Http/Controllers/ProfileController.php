@@ -31,21 +31,14 @@ class ProfileController extends Controller
 
     public function edit()
     {
-        $user = Auth::user();
-        $worker = null;
-
-        if ($user && $user->worker_id) {
-            $worker = Worker::find($user->worker_id);
-        }
-
-        return view('profile.edit', compact('user', 'worker'));
+        return $this->show();
     }
 
     public function update(UpdateProfileRequest $request)
     {
         $user = Auth::user();
         if (!$user) {
-            return back()->withErrors(['email' => 'User tidak ditemukan.'])->withInput();
+            return back()->withErrors(['email' => 'Pengguna tidak ditemukan.'])->withInput();
         }
 
         // Prepare user data for update
@@ -128,19 +121,19 @@ class ProfileController extends Controller
 
         return redirect()
             ->route('profile.show')
-            ->with('success', 'Profile berhasil diperbarui');
+            ->with('success', 'Profil berhasil diperbarui');
     }
 
     public function updatePassword(UpdatePasswordRequest $request)
     {
         $user = Auth::user();
         if (!$user) {
-            return back()->withErrors(['current_password' => 'User tidak ditemukan.']);
+            return back()->withErrors(['current_password' => 'Pengguna tidak ditemukan.']);
         }
 
         try {
             if (!Hash::check($request->current_password, (string) $user->password)) {
-                throw new \Exception('Password lama yang Anda masukkan tidak sesuai.');
+                throw new \Exception('Kata sandi lama yang Anda masukkan tidak sesuai.');
             }
 
             $user->update([
@@ -149,7 +142,7 @@ class ProfileController extends Controller
 
             return redirect()
                 ->route('profile.show')
-                ->with('success', 'Password berhasil diperbarui');
+                ->with('success', 'Kata sandi berhasil diperbarui');
         } catch (\Exception $e) {
             return back()->withErrors([
                 'current_password' => $e->getMessage()

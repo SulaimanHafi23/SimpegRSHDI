@@ -289,8 +289,8 @@ class AttendanceController extends Controller
                     ->with('error', 'Data pegawai tidak ditemukan');
             }
 
-            // Cek apakah sudah check-in hari ini
-            $today = now()->format('Y-m-d');
+            // Cek apakah sudah check-in pada tanggal shift aktif (mendukung shift malam lewat tengah malam)
+            $today = $worker->resolveShiftContextAt(now())['date'];
             $existingAttendance = $this->getAttendances([
                 'worker_id' => $workerId,
                 'date_from' => $today,
@@ -327,11 +327,16 @@ class AttendanceController extends Controller
 
     public function checkIn(Request $request)
     {
-        $validated = $request->validate([
+        $rules = [
             'worker_id' => 'required|uuid|exists:workers,id',
-            'admin_checkin_note' => 'required|string|max:500',
+            'admin_checkin_note' => $request->routeIs('admin.attendance.store')
+                ? 'nullable|string|max:500'
+                : 'required|string|max:500',
+            'notes' => 'nullable|string|max:500',
             'photo' => 'nullable|image|mimes:jpeg,jpg,png|max:2048',
-        ]);
+        ];
+
+        $validated = $request->validate($rules);
 
         try {
             $configuredLocation = $this->getConfiguredLocation();
@@ -341,23 +346,20 @@ class AttendanceController extends Controller
             // Add admin flag since this is from admin controller
             $validated['by_admin'] = true;
             $validated['admin_id'] = Auth::id();
-            $validated['notes'] = $validated['admin_checkin_note'] ?? null;
+            $validated['admin_checkin_note'] = $validated['admin_checkin_note'] ?? $validated['notes'] ?? null;
+            $validated['notes'] = $validated['admin_checkin_note'];
 
             $worker = $this->getWorkerById((string) $validated['worker_id']);
             if ($worker) {
-                $today = now()->format('Y-m-d');
+                $today = $worker->resolveShiftContextAt(now())['date'];
                 $shiftInfo = $worker->resolveShiftForDate($today);
                 $shift = $shiftInfo['shift'] ?? null;
                 $schedule = $shiftInfo['schedule'] ?? null;
 
+                $validated['shift_date_override'] = $today;
+
                 if ($shift && $schedule) {
                     $shiftStartDateTime = \Carbon\Carbon::parse($today . ' ' . $schedule['start_time']);
-                    if (!empty($schedule['is_overnight'])) {
-                        $shiftEndDateTimeToday = \Carbon\Carbon::parse($today . ' ' . $schedule['end_time']);
-                        if (now()->lessThan($shiftEndDateTimeToday)) {
-                            $shiftStartDateTime = $shiftStartDateTime->copy()->subDay();
-                        }
-                    }
 
                     // Admin check-in dicatat tepat 1 detik sebelum shift dimulai
                     $validated['check_in_time_override'] = $shiftStartDateTime->copy()->subSecond()->format('Y-m-d H:i:s');
@@ -517,8 +519,9 @@ class AttendanceController extends Controller
         $filters = ['attendance_date' => $date];
 
         $attendances = $this->getAttendances($filters);
+        $workers = $this->getAllActiveWorkers();
 
-        return view('admin.attendance.report', compact('attendances', 'date'));
+        return view('admin.attendance.report', compact('attendances', 'date', 'workers'));
     }
 
     public function monthlyReport(Request $request)
@@ -620,7 +623,7 @@ class AttendanceController extends Controller
                     );
             }
         } catch (\Exception $e) {
-            return back()->with('error', 'Terjadi kesalahan saat export: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat ekspor: ' . $e->getMessage());
         }
     }
 
@@ -1351,7 +1354,7 @@ class AttendanceController extends Controller
         } catch (\Exception $e) {
             Log::error('Export today attendance error: ' . $e->getMessage());
             Log::error('Stack trace: ' . $e->getTraceAsString());
-            return back()->with('error', 'Terjadi kesalahan saat export: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat ekspor: ' . $e->getMessage());
         }
     }
 
@@ -1465,14 +1468,20 @@ class AttendanceController extends Controller
 
         try {
             $workerId = (string) $data['worker_id'];
-            $today = now()->format('Y-m-d');
-
             $worker = Worker::with(['department'])->find($workerId);
             if (!$worker) {
                 throw new \Exception('Data pekerja tidak ditemukan.');
             }
 
-            if ($worker->isOffDay(now())) {
+            // Tanggal shift: setelah tengah malam pada shift malam, tanggalnya masih kemarin.
+            $referenceTime = !empty($data['check_in_time_override'])
+                ? \Carbon\Carbon::parse($data['check_in_time_override'])
+                : now();
+            $today = !empty($data['shift_date_override'])
+                ? (string) $data['shift_date_override']
+                : $worker->resolveShiftContextAt($referenceTime)['date'];
+
+            if ($worker->isOffDay(\Carbon\Carbon::parse($today))) {
                 throw new \Exception('Hari ini termasuk hari libur Anda.');
             }
 
@@ -1529,12 +1538,6 @@ class AttendanceController extends Controller
             }
 
             $shiftStartDateTime = \Carbon\Carbon::parse($today . ' ' . $schedule['start_time']);
-            if (!empty($schedule['is_overnight'])) {
-                $shiftEndDateTimeToday = \Carbon\Carbon::parse($today . ' ' . $schedule['end_time']);
-                if ($checkInTime->lessThan($shiftEndDateTimeToday)) {
-                    $shiftStartDateTime = $shiftStartDateTime->copy()->subDay();
-                }
-            }
 
             if ($status === 'present') {
                 $checkInWindowBeforeMinutes = (int) round((float) config('attendance.check_in_window_before_hours', 0.5) * 60);
@@ -1672,8 +1675,7 @@ class AttendanceController extends Controller
             }
 
             $schedule = $shift->getScheduleForDate($attendance->attendance_date);
-            $checkInDateTime = \Carbon\Carbon::parse($attendance->check_in);
-            $shiftBaseDate = $checkInDateTime->copy()->startOfDay();
+            $shiftBaseDate = \Carbon\Carbon::parse($attendance->attendance_date)->startOfDay();
             $shiftStartDateTime = \Carbon\Carbon::parse($shiftBaseDate->format('Y-m-d') . ' ' . $schedule['start_time']);
             $shiftEndDateTime = \Carbon\Carbon::parse($shiftBaseDate->format('Y-m-d') . ' ' . $schedule['end_time']);
 
@@ -1930,4 +1932,3 @@ class AttendanceController extends Controller
     }
 
 }
-

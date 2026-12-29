@@ -28,14 +28,21 @@ class HolidayController extends Controller
         if ($request->filled('year')) {
             $query->whereYear('date', $request->year);
         } else {
-            // Default: current year and next year
+            // Default: current year and next year (index-friendly & portable)
             $currentYear = now()->year;
-            $query->whereIn(DB::raw('YEAR(date)'), [$currentYear, $currentYear + 1]);
+            $query->whereBetween('date', [
+                $currentYear . '-01-01',
+                ($currentYear + 1) . '-12-31',
+            ]);
         }
 
         $holidays = $query->orderBy('date', 'asc')->paginate(20);
 
-        $years = Holiday::selectRaw('YEAR(date) as year')
+        $yearExpr = DB::getDriverName() === 'sqlite'
+            ? "CAST(strftime('%Y', date) AS INTEGER)"
+            : 'YEAR(date)';
+
+        $years = Holiday::selectRaw("{$yearExpr} as year")
             ->distinct()
             ->orderBy('year', 'desc')
             ->pluck('year');
@@ -57,11 +64,16 @@ class HolidayController extends Controller
     public function store(\App\Http\Requests\Admin\HolidayRequest $request)
     {
         $validated = $request->validated();
+        $validated['is_national'] = $request->boolean('is_national');
+
+        if (Holiday::whereDate('date', $validated['date'])->exists()) {
+            return back()->withInput()->with('error', 'Hari libur pada tanggal tersebut sudah terdaftar.');
+        }
 
         Holiday::create($validated);
 
         return redirect()->route('admin.holidays.index')
-            ->with('success', 'Libur nasional berhasil ditambahkan.');
+            ->with('success', 'Hari libur berhasil ditambahkan.');
     }
 
     /**
@@ -79,12 +91,13 @@ class HolidayController extends Controller
     public function update(\App\Http\Requests\Admin\HolidayRequest $request, string $id)
     {
         $validated = $request->validated();
+        $validated['is_national'] = $request->boolean('is_national');
 
         $holiday = Holiday::findOrFail($id);
         $holiday->update($validated);
 
         return redirect()->route('admin.holidays.index')
-            ->with('success', 'Libur nasional berhasil diperbarui.');
+            ->with('success', 'Hari libur berhasil diperbarui.');
     }
 
     /**
@@ -273,7 +286,7 @@ class HolidayController extends Controller
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
-            throw new \RuntimeException('Failed to fetch holidays from API.');
+            throw new \RuntimeException('Gagal mengambil data hari libur dari API.');
         }
 
         $payload = $response->json();

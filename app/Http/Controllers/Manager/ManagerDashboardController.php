@@ -44,19 +44,21 @@ class ManagerDashboardController extends Controller
         // ========== ATTENDANCE TODAY ==========
         $today = now()->format('Y-m-d');
         $departmentAttendanceToday = Attendance::whereDate('attendance_date', $today)
+            ->where('status', 'present')
             ->whereHas('worker', function ($query) use ($departmentId) {
                 $query->where('department_id', $departmentId);
             })
             ->count();
 
         $departmentLateToday = Attendance::whereDate('attendance_date', $today)
+            ->where('status', 'present')
             ->where('is_late', true)
             ->whereHas('worker', function ($query) use ($departmentId) {
                 $query->where('department_id', $departmentId);
             })
             ->count();
 
-        $departmentAbsentToday = $departmentWorkersActive - $departmentAttendanceToday;
+        $departmentAbsentToday = max(0, $departmentWorkersActive - $departmentAttendanceToday);
 
         $attendanceRate = $departmentWorkersActive > 0
             ? round(($departmentAttendanceToday / $departmentWorkersActive) * 100, 1)
@@ -69,7 +71,7 @@ class ManagerDashboardController extends Controller
             })
             ->count();
 
-        $pendingShiftSwaps = ShiftSwapRequest::where('status', 'pending')
+        $pendingShiftSwaps = ShiftSwapRequest::where('status', 'awaiting_approval')
             ->where(function ($query) use ($departmentId) {
                 $query->whereHas('requester', function ($q) use ($departmentId) {
                     $q->where('department_id', $departmentId);
@@ -92,7 +94,7 @@ class ManagerDashboardController extends Controller
 
         // ========== RECENT SHIFT SWAP REQUESTS ==========
         $recentShiftSwaps = ShiftSwapRequest::with(['requester', 'targetWorker', 'requesterShift'])
-            ->where('status', 'pending')
+            ->where('status', 'awaiting_approval')
             ->where(function ($query) use ($departmentId) {
                 $query->whereHas('requester', function ($q) use ($departmentId) {
                     $q->where('department_id', $departmentId);
@@ -139,7 +141,7 @@ class ManagerDashboardController extends Controller
                 'date' => $dayName,
                 'present' => $dayData->present_count ?? 0,
                 'late' => $dayData->late_count ?? 0,
-                'absent' => $departmentWorkersActive - ($dayData->total_count ?? 0),
+                'absent' => max(0, $departmentWorkersActive - ($dayData->present_count ?? 0)),
             ];
         }
 
@@ -251,7 +253,7 @@ class ManagerDashboardController extends Controller
             $thresholdTime = $shiftEndTime->copy()->addHours($hoursThreshold);
 
             if ($now->greaterThan($thresholdTime)) {
-                $hoursLate = $now->diffInHours($shiftEndTime);
+                $hoursLate = (int) $shiftEndTime->diffInHours($now);
 
                 $checkOutWindowAfterMinutes = (int) round((float) config('attendance.check_out_window_after_hours', 1.5) * 60);
                 $maxCheckoutTime = $shiftEndTime->copy()->addMinutes($checkOutWindowAfterMinutes);

@@ -28,19 +28,42 @@ class RedirectBasedOnRole
         if ($currentPath === 'dashboard') {
             if ($user->can('dashboard.admin')) {
                 return $next($request);
-            } else {
-                // Redirect to employee dashboard if no admin permission
+            }
+            if ($user->can('dashboard.hr')) {
+                return redirect()->route('hr.dashboard');
+            }
+            if ($user->can('dashboard.manager')) {
+                return redirect()->route('manager.dashboard');
+            }
+            if ($user->can('dashboard.employee') && $user->worker) {
                 return redirect()->route('employee.dashboard');
             }
+
+            return redirect()->route('profile.show');
         }
 
-        // If accessing /employee/dashboard or /employee/* - check permission
+        // If accessing /employee/* - allow employee/hr/manager who have a linked worker profile
         if (str_starts_with($currentPath, 'employee/')) {
-            if ($user->can('dashboard.employee') && $user->worker) {
+            $canUsePortal = $user->can('dashboard.employee')
+                || $user->can('dashboard.hr')
+                || $user->can('dashboard.manager');
+
+            if ($canUsePortal && $user->worker) {
                 return $next($request);
             }
 
-            return redirect()->route('home');
+            if ($user->can('dashboard.admin')) {
+                return redirect()->route('admin.dashboard');
+            }
+            if ($user->can('dashboard.hr')) {
+                return redirect()->route('hr.dashboard');
+            }
+            if ($user->can('dashboard.manager')) {
+                return redirect()->route('manager.dashboard');
+            }
+
+            return redirect()->route('profile.show')
+                ->with('error', 'Akun Anda belum terhubung dengan data pegawai.');
         }
 
         return $next($request);

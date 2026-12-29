@@ -26,31 +26,32 @@ class ForgotPasswordController extends Controller
 
         $inputEmail = strtolower(trim((string) $request->input('email')));
 
-        $targetEmail = User::query()
+        $targetUser = User::query()
             ->where('email', $inputEmail)
-            ->value('email');
+            ->first();
 
-        if (!$targetEmail) {
+        if (!$targetUser) {
             $worker = Worker::query()
                 ->where('email', $inputEmail)
                 ->with('user')
                 ->first();
 
             if ($worker && $worker->user) {
-                $targetEmail = $worker->user->email;
+                $targetUser = $worker->user;
             }
         }
 
-        if (!$targetEmail) {
-            return back()->withErrors(['email' => $this->getStatusMessage(Password::INVALID_USER)]);
+        // Jangan ungkap apakah email terdaftar atau nonaktif (mencegah enumerasi akun).
+        if (!$targetUser || !$targetUser->is_active) {
+            return back()->with('status', 'Jika email terdaftar dan aktif, link reset kata sandi telah dikirim ke email Anda.');
         }
 
         $status = Password::sendResetLink(
-            ['email' => $targetEmail]
+            ['email' => $targetUser->email]
         );
 
         return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', 'Link reset kata sandi telah dikirim ke email Anda.')
+            ? back()->with('status', 'Jika email terdaftar dan aktif, link reset kata sandi telah dikirim ke email Anda.')
             : back()->withErrors(['email' => $this->getStatusMessage($status)]);
     }
 

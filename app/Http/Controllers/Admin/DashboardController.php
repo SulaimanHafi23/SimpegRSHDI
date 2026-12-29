@@ -32,7 +32,7 @@ class DashboardController extends Controller
             $roles = $user->roles->pluck('name')->map(fn($r) => strtolower($r))->toArray();
 
             // If the user has an administrative role, do not redirect to employee dashboard
-            if (in_array('superadmin', $roles) || in_array('admin', $roles)) {
+            if (in_array('super admin', $roles, true) || in_array('superadmin', $roles, true) || in_array('admin', $roles, true)) {
                 // allow admin to see the admin dashboard
             } elseif (in_array('employee', $roles) || in_array('worker', $roles)) {
                 // user is an employee/worker and has no admin role -> redirect
@@ -76,7 +76,9 @@ class DashboardController extends Controller
             ->pluck('cnt', 'status');
         $todayAttendance = $todayCounts->sum();
         $todayPresent = $todayCounts->get('present', 0);
-        $todayLate = $todayCounts->get('late', 0);
+        $todayLate = $scopeAttendance(Attendance::whereDate('attendance_date', $today)
+            ->where('status', 'present')
+            ->where('is_late', true))->count();
         $todayAbsent = $todayCounts->get('absent', 0);
 
         // Scope helper for leave queries
@@ -140,7 +142,7 @@ class DashboardController extends Controller
             'total_workers' => $totalWorkers,
             'active_workers' => $activeWorkers,
             'present_today' => $todayPresent,
-            'attendance_rate' => $totalWorkers > 0 ? round(($todayPresent / max(1, $totalWorkers)) * 100, 1) : 0,
+            'attendance_rate' => $activeWorkers > 0 ? round(($todayPresent / max(1, $activeWorkers)) * 100, 1) : 0,
             'pending_leaves' => $pendingLeaves,
         ];
 
@@ -228,29 +230,34 @@ class DashboardController extends Controller
         $startDate = Carbon::now()->subMonths(5)->startOfMonth();
         $endDate = Carbon::now()->endOfMonth();
 
-        // Single grouped query for all 6 months × all statuses
-        $query = Attendance::whereBetween('attendance_date', [$startDate, $endDate])
-            ->when($departmentId, fn($q) => $q->whereHas('worker', fn($w) => $w->where('department_id', $departmentId)))
-            ->selectRaw("DATE_FORMAT(attendance_date, '%Y-%m') as ym, status, COUNT(*) as cnt")
-            ->groupBy('ym', 'status')
-            ->get();
+        $ymExpr = DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', attendance_date)"
+            : "DATE_FORMAT(attendance_date, '%Y-%m')";
 
-        // Group by month then status
-        $grouped = $query->groupBy('ym')->map(function ($items) {
-            return $items->pluck('cnt', 'status');
-        });
+        // Single grouped query for all 6 months
+        $rows = Attendance::whereBetween('attendance_date', [$startDate, $endDate])
+            ->when($departmentId, fn($q) => $q->whereHas('worker', fn($w) => $w->where('department_id', $departmentId)))
+            ->selectRaw("
+                {$ymExpr} as ym,
+                SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_cnt,
+                SUM(CASE WHEN status = 'present' AND is_late = 1 THEN 1 ELSE 0 END) as late_cnt,
+                SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent_cnt
+            ")
+            ->groupBy('ym')
+            ->get()
+            ->keyBy('ym');
 
         $stats = [];
         for ($i = 5; $i >= 0; $i--) {
             $month = Carbon::now()->subMonths($i);
             $ym = $month->format('Y-m');
-            $monthData = $grouped->get($ym, collect());
+            $monthData = $rows->get($ym);
 
             $stats[] = [
                 'month' => $month->format('M Y'),
-                'present' => $monthData->get('present', 0),
-                'late' => $monthData->get('late', 0),
-                'absent' => $monthData->get('absent', 0),
+                'present' => (int) ($monthData->present_cnt ?? 0),
+                'late' => (int) ($monthData->late_cnt ?? 0),
+                'absent' => (int) ($monthData->absent_cnt ?? 0),
             ];
         }
 
@@ -263,6 +270,7 @@ class DashboardController extends Controller
     private function getLeaveStatsByType(?string $departmentId = null): array
     {
         $query = DB::table('leave_requests')
+            ->whereNull('leave_requests.deleted_at')
             ->join('leave_types', 'leave_requests.leave_type_id', '=', 'leave_types.id');
 
         if ($departmentId) {
@@ -288,6 +296,7 @@ class DashboardController extends Controller
     private function getDepartmentStats(?string $departmentId = null): array
     {
         $query = DB::table('workers')
+            ->whereNull('workers.deleted_at')
             ->join('departments', 'workers.department_id', '=', 'departments.id');
 
         if ($departmentId) {
@@ -318,7 +327,7 @@ class DashboardController extends Controller
             'total_workers' => Worker::where('status', 'active')->when($departmentId, fn($q) => $q->where('department_id', $departmentId))->count(),
             'present' => Attendance::whereDate('attendance_date', $today)->where('status', 'present')
                 ->when($departmentId, fn($q) => $q->whereHas('worker', fn($w) => $w->where('department_id', $departmentId)))->count(),
-            'late' => Attendance::whereDate('attendance_date', $today)->where('status', 'late')
+            'late' => Attendance::whereDate('attendance_date', $today)->where('status', 'present')->where('is_late', true)
                 ->when($departmentId, fn($q) => $q->whereHas('worker', fn($w) => $w->where('department_id', $departmentId)))->count(),
             'absent' => Attendance::whereDate('attendance_date', $today)->where('status', 'absent')
                 ->when($departmentId, fn($q) => $q->whereHas('worker', fn($w) => $w->where('department_id', $departmentId)))->count(),
@@ -329,8 +338,7 @@ class DashboardController extends Controller
                 ->count(),
         ];
 
-        $summary['not_checked_in'] = $summary['total_workers'] -
-            ($summary['present'] + $summary['late'] + $summary['absent']);
+        $summary['not_checked_in'] = max(0, $summary['total_workers'] - ($summary['present'] + $summary['absent']));
 
         return response()->json($summary);
     }
@@ -414,7 +422,7 @@ class DashboardController extends Controller
             $thresholdTime = $shiftEndTime->copy()->addHours($hoursThreshold);
 
             if ($now->greaterThan($thresholdTime)) {
-                $hoursLate = $now->diffInHours($shiftEndTime);
+                $hoursLate = (int) $shiftEndTime->diffInHours($now);
 
                 $checkOutWindowAfterMinutes = (int) round((float) config('attendance.check_out_window_after_hours', 1.5) * 60);
                 $maxCheckoutTime = $shiftEndTime->copy()->addMinutes($checkOutWindowAfterMinutes);

@@ -17,7 +17,10 @@ class WorkerShiftController extends Controller
 {
     use DepartmentFilterable;
 
-    public function __construct() {}
+    public function __construct()
+    {
+        $this->middleware(['auth', 'permission:schedule.manage']);
+    }
 
     public function index(Request $request)
     {
@@ -92,9 +95,9 @@ class WorkerShiftController extends Controller
             $searchTerm = mb_strtolower($filters['search']);
             $workersWithShifts = $workersWithShifts->filter(function ($worker) use ($searchTerm) {
                 $name = mb_strtolower((string) ($worker->name ?? ''));
-                $employeeNumber = mb_strtolower((string) ($worker->employee_number ?? ''));
+                $nip = mb_strtolower((string) ($worker->nip ?? ''));
 
-                return str_contains($name, $searchTerm) || str_contains($employeeNumber, $searchTerm);
+                return str_contains($name, $searchTerm) || str_contains($nip, $searchTerm);
             });
         }
 
@@ -793,9 +796,6 @@ class WorkerShiftController extends Controller
                 null,
                 'Riwayat sebelum diupdate'
             );
-
-            $this->logShiftsToHistory($workerShift->worker_id, $id, 'shift_replaced');
-            $this->deleteOldShifts($workerShift->worker_id, $id);
 
             $payload = array_filter($data, function ($value) {
                 return $value !== '' && $value !== null && $value !== [];

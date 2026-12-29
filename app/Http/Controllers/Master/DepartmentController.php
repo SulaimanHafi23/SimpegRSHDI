@@ -73,17 +73,17 @@ class DepartmentController extends Controller
 
             // Check if name already exists
             if (Department::where('name', $validated['name'])->exists()) {
-                throw new \Exception('Nama department sudah digunakan');
+                throw new \Exception('Nama departemen sudah digunakan');
             }
 
             // Check if code already exists
             if (Department::where('code', $validated['code'])->exists()) {
-                throw new \Exception('Kode department sudah digunakan');
+                throw new \Exception('Kode departemen sudah digunakan');
             }
 
             // Check if parent exists
             if (!empty($validated['parent_id']) && !Department::find($validated['parent_id'])) {
-                throw new \Exception('Parent department tidak ditemukan');
+                throw new \Exception('Departemen induk tidak ditemukan');
             }
 
             // Convert boolean values
@@ -97,7 +97,7 @@ class DepartmentController extends Controller
 
             return redirect()
                 ->route('admin.master.departments.index')
-                ->with('success', 'Department berhasil ditambahkan');
+                ->with('success', 'Departemen berhasil ditambahkan');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error creating department: ' . $e->getMessage());
@@ -124,7 +124,7 @@ class DepartmentController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.master.departments.index')
-                ->with('error', 'Department tidak ditemukan');
+                ->with('error', 'Departemen tidak ditemukan');
         }
     }
 
@@ -145,7 +145,7 @@ class DepartmentController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.master.departments.index')
-                ->with('error', 'Department tidak ditemukan');
+                ->with('error', 'Departemen tidak ditemukan');
         }
     }
 
@@ -174,7 +174,7 @@ class DepartmentController extends Controller
                 ->where('id', '!=', $id)
                 ->first();
             if ($existingByName) {
-                throw new \Exception('Nama department sudah digunakan');
+                throw new \Exception('Nama departemen sudah digunakan');
             }
 
             // Check if code already exists (except current)
@@ -182,17 +182,17 @@ class DepartmentController extends Controller
                 ->where('id', '!=', $id)
                 ->first();
             if ($existingByCode) {
-                throw new \Exception('Kode department sudah digunakan');
+                throw new \Exception('Kode departemen sudah digunakan');
             }
 
             // Check if parent exists
             if (!empty($validated['parent_id']) && !Department::find($validated['parent_id'])) {
-                throw new \Exception('Parent department tidak ditemukan');
+                throw new \Exception('Departemen induk tidak ditemukan');
             }
 
             // Prevent setting itself as parent
-            if ($validated['parent_id'] === $id) {
-                throw new \Exception('Department tidak bisa menjadi parent dari dirinya sendiri');
+            if (!empty($validated['parent_id']) && $validated['parent_id'] === $id) {
+                throw new \Exception('Departemen tidak bisa menjadi induk dari dirinya sendiri');
             }
 
             // Convert boolean values
@@ -206,7 +206,7 @@ class DepartmentController extends Controller
 
             return redirect()
                 ->route('admin.master.departments.show', $id)
-                ->with('success', 'Department berhasil diperbarui');
+                ->with('success', 'Departemen berhasil diperbarui');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error updating department: ' . $e->getMessage());
@@ -229,7 +229,7 @@ class DepartmentController extends Controller
 
             // Check if department has workers
             if ($department->workers()->exists()) {
-                throw new \Exception('Tidak dapat menghapus department yang masih memiliki worker');
+                throw new \Exception('Tidak dapat menghapus departemen yang masih memiliki pegawai');
             }
 
             $department->delete();
@@ -239,7 +239,7 @@ class DepartmentController extends Controller
 
             return redirect()
                 ->route('admin.master.departments.index')
-                ->with('success', 'Department berhasil dihapus');
+                ->with('success', 'Departemen berhasil dihapus');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error deleting department: ' . $e->getMessage());

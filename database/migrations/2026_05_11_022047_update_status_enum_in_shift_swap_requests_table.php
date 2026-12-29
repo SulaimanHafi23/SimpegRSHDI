@@ -11,10 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('shift_swap_requests', function (Blueprint $table) {
-            // Using DB statement because Schema builder doesn't support changing enum values easily in all DB versions
+        if (DB::getDriverName() === 'mysql') {
             DB::statement("ALTER TABLE shift_swap_requests MODIFY COLUMN status ENUM('pending', 'accepted', 'rejected', 'cancelled', 'awaiting_approval', 'manager_verified', 'approved', 'executed') DEFAULT 'pending'");
-        });
+        }
     }
 
     /**

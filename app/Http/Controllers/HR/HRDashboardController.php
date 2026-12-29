@@ -28,8 +28,8 @@ class HRDashboardController extends Controller
             SUM(CASE WHEN status = 'resigned' THEN 1 ELSE 0 END) as resigned,
             SUM(CASE WHEN employment_status = 'permanent' THEN 1 ELSE 0 END) as permanent,
             SUM(CASE WHEN employment_status = 'contract' THEN 1 ELSE 0 END) as contract,
-            SUM(CASE WHEN employment_status = 'probation' THEN 1 ELSE 0 END) as probation,
-            SUM(CASE WHEN employment_status = 'intern' THEN 1 ELSE 0 END) as intern
+            0 as probation,
+            SUM(CASE WHEN employment_status = 'internship' THEN 1 ELSE 0 END) as intern
         ")->first();
 
         $totalWorkers = $workerStats->total;
@@ -55,22 +55,25 @@ class HRDashboardController extends Controller
 
         // ========== ATTENDANCE TODAY ==========
         $today = now()->format('Y-m-d');
-        $attendanceToday = Attendance::whereDate('attendance_date', $today)->count();
+        $attendanceToday = Attendance::whereDate('attendance_date', $today)
+            ->where('status', 'present')
+            ->count();
         $lateToday = Attendance::whereDate('attendance_date', $today)
+            ->where('status', 'present')
             ->where('is_late', true)
             ->count();
-        $absentToday = $activeWorkers - $attendanceToday;
+        $absentToday = max(0, $activeWorkers - $attendanceToday);
 
         // ========== LEAVE REQUESTS ==========
-        $pendingLeaves = LeaveRequest::where('status', 'pending')->count();
+        $pendingLeaves = LeaveRequest::where('status', 'manager_verified')->count();
         $approvedLeavesThisMonth = LeaveRequest::where('status', 'approved')
             ->whereMonth('start_date', now()->month)
             ->whereYear('start_date', now()->year)
             ->count();
 
-        // Recent Leave Requests
+        // Recent Leave Requests (awaiting HR approval)
         $recentLeaves = LeaveRequest::with(['worker', 'leaveType'])
-            ->where('status', 'pending')
+            ->where('status', 'manager_verified')
             ->latest()
             ->take(5)
             ->get();
@@ -110,7 +113,7 @@ class HRDashboardController extends Controller
                 'date' => $dayName,
                 'present' => $dayData->present_count ?? 0,
                 'late' => $dayData->late_count ?? 0,
-                'absent' => $activeWorkers - ($dayData->total_count ?? 0),
+                'absent' => max(0, $activeWorkers - ($dayData->present_count ?? 0)),
             ];
         }
 
@@ -130,6 +133,7 @@ class HRDashboardController extends Controller
                     'title' => 'Pegawai Baru',
                     'description' => $worker->name . ' bergabung sebagai ' . ($worker->employment_status ?? 'Pegawai'),
                     'time' => $worker->hire_date?->diffForHumans() ?? '-',
+                    'sort_at' => $worker->hire_date?->timestamp ?? 0,
                 ];
             });
 
@@ -147,11 +151,12 @@ class HRDashboardController extends Controller
                     'title' => 'Pegawai Resign',
                     'description' => $worker->name . ' telah resign',
                     'time' => $worker->resign_date->diffForHumans(),
+                    'sort_at' => $worker->resign_date?->timestamp ?? 0,
                 ];
             });
 
         $recentActivities = $recentHires->concat($recentResignations)
-            ->sortByDesc('time')
+            ->sortByDesc('sort_at')
             ->take(5)
             ->values();
 
@@ -244,7 +249,7 @@ class HRDashboardController extends Controller
             $thresholdTime = $shiftEndTime->copy()->addHours($hoursThreshold);
 
             if ($now->greaterThan($thresholdTime)) {
-                $hoursLate = $now->diffInHours($shiftEndTime);
+                $hoursLate = (int) $shiftEndTime->diffInHours($now);
 
                 $checkOutWindowAfterMinutes = (int) round((float) config('attendance.check_out_window_after_hours', 1.5) * 60);
                 $maxCheckoutTime = $shiftEndTime->copy()->addMinutes($checkOutWindowAfterMinutes);
