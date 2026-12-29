@@ -96,10 +96,12 @@ class WorkerController extends Controller
                 'leaveRequests',
                 'shiftHistories'
             ));
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.workers.index')
-                ->with('error', 'Worker tidak ditemukan: ' . $e->getMessage());
+                ->with('error', 'Pegawai tidak ditemukan: ' . $e->getMessage());
         }
     }
 
@@ -108,6 +110,9 @@ class WorkerController extends Controller
         $this->authorizePermission('worker.manage');
 
         try {
+            if (!$this->canManageWorker($id)) {
+                abort(403, 'Anda tidak memiliki akses untuk melihat riwayat absensi pegawai ini.');
+            }
             $worker = $this->findWorkerById($id);
 
             // Get month and year from request, default to current month
@@ -231,11 +236,19 @@ class WorkerController extends Controller
         $this->authorizePermission('worker.manage');
 
         try {
-            $this->createWorker($request->validated());
+            $data = $request->validated();
+            $managerDeptId = $this->getManagerDepartmentFilter();
+            if ($managerDeptId && (string) ($data['department_id'] ?? '') !== (string) $managerDeptId) {
+                abort(403, 'Anda hanya dapat menambahkan pegawai pada departemen Anda sendiri.');
+            }
+
+            $this->createWorker($data);
 
             return redirect()
                 ->route('admin.workers.index')
                 ->with('success', 'Data pekerja berhasil ditambahkan.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()
                 ->withInput()
@@ -248,10 +261,15 @@ class WorkerController extends Controller
         $this->authorizePermission('worker.manage');
 
         try {
+            if (!$this->canManageWorker($id)) {
+                abort(403, 'Anda tidak memiliki akses untuk mengubah data pegawai ini.');
+            }
             $worker = $this->findWorkerById($id);
             $departments = $this->getActiveDepartments();
 
             return view('admin.workers.edit', compact('worker', 'departments'));
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return redirect()
                 ->route('admin.workers.index')
@@ -264,11 +282,23 @@ class WorkerController extends Controller
         $this->authorizePermission('worker.manage');
 
         try {
-            $this->updateWorker($id, $request->validated());
+            if (!$this->canManageWorker($id)) {
+                abort(403, 'Anda tidak memiliki akses untuk memperbarui data pegawai ini.');
+            }
+
+            $data = $request->validated();
+            $managerDeptId = $this->getManagerDepartmentFilter();
+            if ($managerDeptId && (string) ($data['department_id'] ?? '') !== (string) $managerDeptId) {
+                abort(403, 'Anda tidak dapat memindahkan pegawai ke departemen lain.');
+            }
+
+            $this->updateWorker($id, $data);
 
             return redirect()
                 ->route('admin.workers.show', $id)
                 ->with('success', 'Data pekerja berhasil diperbarui.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()
                 ->withInput()
@@ -281,11 +311,16 @@ class WorkerController extends Controller
         $this->authorizePermission('worker.manage');
 
         try {
+            if (!$this->canManageWorker($id)) {
+                abort(403, 'Anda tidak memiliki akses untuk menghapus pegawai ini.');
+            }
             $this->deleteWorker($id);
 
             return redirect()
                 ->route('admin.workers.index')
                 ->with('success', 'Data pekerja berhasil dihapus.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
@@ -295,6 +330,10 @@ class WorkerController extends Controller
     {
         $this->authorizePermission('worker.manage');
 
+        if (!$this->canManageWorker($id)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengubah status pegawai ini.');
+        }
+
         $validated = $request->validate([
             'resign_date' => 'required|date',
             'reason' => 'nullable|string',
@@ -303,7 +342,7 @@ class WorkerController extends Controller
         try {
             $this->resignWorker($id, $validated['resign_date']);
 
-            return back()->with('success', 'Pekerja berhasil di-resign.');
+            return back()->with('success', 'Status pegawai berhasil diubah menjadi resign.');
         } catch (\Exception $e) {
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
@@ -398,12 +437,12 @@ class WorkerController extends Controller
                 }
 
                 if ($successCount > 0) {
-                    return back()->with('warning', "Berhasil import {$successCount} pegawai, namun ada beberapa error:<br>{$errorMessage}");
+                    return back()->with('warning', "Berhasil mengimpor {$successCount} pegawai, tetapi ada beberapa kesalahan:<br>{$errorMessage}");
                 }
-                return back()->with('error', "Gagal import pegawai:<br>{$errorMessage}");
+                return back()->with('error', "Gagal mengimpor pegawai:<br>{$errorMessage}");
             }
 
-            return back()->with('success', "Berhasil import {$successCount} pegawai");
+            return back()->with('success', "Berhasil mengimpor {$successCount} pegawai");
         } catch (\Exception $e) {
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
@@ -490,6 +529,8 @@ class WorkerController extends Controller
                 Storage::disk('public')->delete($worker->photo_url);
             }
 
+            User::where('worker_id', $worker->id)->update(['is_active' => false]);
+
             return (bool) $worker->delete();
         });
     }
@@ -502,6 +543,8 @@ class WorkerController extends Controller
                 'status' => 'resigned',
                 'resign_date' => $resignDate,
             ]);
+
+            User::where('worker_id', $worker->id)->update(['is_active' => false]);
 
             return $worker->fresh(['department']);
         });
@@ -520,15 +563,15 @@ class WorkerController extends Controller
         }
 
         if ($nipQuery->exists()) {
-            throw new \Exception('NIP already exists.');
+            throw new \Exception('NIP sudah digunakan.');
         }
 
         if ($emailQuery->exists()) {
-            throw new \Exception('Email already exists.');
+            throw new \Exception('Email sudah digunakan.');
         }
 
         if ($userEmailQuery->exists()) {
-            throw new \Exception('Email already exists.');
+            throw new \Exception('Email sudah digunakan.');
         }
     }
 
@@ -536,6 +579,9 @@ class WorkerController extends Controller
     {
         $payload = [
             'nip' => $data['nip'],
+            'device_pin' => isset($data['device_pin']) && trim((string) $data['device_pin']) !== ''
+                ? trim((string) $data['device_pin'])
+                : null,
             'name' => $data['name'],
             'email' => $data['email'],
             'phone_number' => $data['phone_number'],
@@ -629,7 +675,7 @@ class WorkerController extends Controller
             return $worker->department_id == $user->worker->department_id;
         }
 
-        // No worker profile (admin-like user) can manage all workers
-        return true;
+        // Fail closed: manager without a linked worker/department cannot manage arbitrary workers.
+        return false;
     }
 }

@@ -210,6 +210,17 @@
                             class="text-sm {{ request()->routeIs('admin.attendance.*') ? 'text-white font-medium' : 'text-white hover:text-yellow-300' }}">Rekap
                             Absensi</span>
                     </a>
+                    <a href="{{ route('admin.attendance-devices.index') }}"
+                        class="flex items-center space-x-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.attendance-devices.*') ? 'bg-gradient-to-r from-yellow-500 to-orange-500 shadow-lg shadow-yellow-500/50' : 'bg-white/5 hover:bg-white/10' }} transition-all duration-200">
+                        <div
+                            class="flex items-center justify-center w-7 h-7 {{ request()->routeIs('admin.attendance-devices.*') ? 'bg-white/20' : 'bg-blue-500/20' }} rounded-lg flex-shrink-0">
+                            <i
+                                class="fas fa-fingerprint text-xs {{ request()->routeIs('admin.attendance-devices.*') ? 'text-white' : 'text-blue-300' }}"></i>
+                        </div>
+                        <span
+                            class="text-sm {{ request()->routeIs('admin.attendance-devices.*') ? 'text-white font-medium' : 'text-white hover:text-yellow-300' }}">Mesin
+                            Absensi (ADMS)</span>
+                    </a>
                 @endif
                 @if(auth()->user()->can('schedule.manage'))
                     <a href="{{ route('admin.worker-shifts.index') }}"

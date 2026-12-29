@@ -73,6 +73,13 @@
                     placeholder="Masukkan NIP" />
 
                 <x-form.input
+                    name="device_pin"
+                    label="PIN Mesin Absensi (Opsional)"
+                    :value="old('device_pin', $worker->device_pin ?? '')"
+                    :error="$errors->first('device_pin')"
+                    placeholder="ID / PIN pegawai pada mesin sidik jari & wajah" />
+
+                <x-form.input
                     name="name"
                     label="Nama Lengkap"
                     :value="old('name', $worker->name ?? '')"

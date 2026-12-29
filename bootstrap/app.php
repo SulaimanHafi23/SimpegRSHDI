@@ -13,11 +13,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->validateCsrfTokens(except: [
+            'iclock/*',
+        ]);
+
         $middleware->alias([
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'redirect_role' => \App\Http\Middleware\RedirectBasedOnRole::class,
+            'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'check.business.trip.approval' => \App\Http\Middleware\CheckBusinessTripApprovalAccess::class,
         ]);
     })

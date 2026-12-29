@@ -20,6 +20,7 @@ class Worker extends Model
 
     protected $fillable = [
         'nip',
+        'device_pin',
         'name',
         'email',
         'phone_number',
@@ -104,6 +105,11 @@ class Worker extends Model
     public function offDays(): HasMany
     {
         return $this->hasMany(WorkerOffDay::class);
+    }
+
+    public function deviceLogs(): HasMany
+    {
+        return $this->hasMany(AttendanceDeviceLog::class);
     }
 
     /**
@@ -213,6 +219,94 @@ class Worker extends Model
 
         // Fallback to default shift
         return $this->shift;
+    }
+
+    /**
+     * Tentukan tanggal shift (business date) untuk suatu waktu.
+     *
+     * Jika kemarin adalah hari kerja dengan shift malam (lintas hari) yang belum
+     * berakhir pada waktu tersebut, dan sesi kemarin belum selesai (belum check-in
+     * atau masih aktif belum check-out), maka tanggal shift adalah kemarin.
+     * Selain itu, tanggal shift adalah tanggal dari waktu tersebut.
+     */
+    public function resolveShiftContextAt($at): array
+    {
+        $at = $at instanceof Carbon ? $at->copy() : Carbon::parse($at);
+        $today = $at->format('Y-m-d');
+        $yesterdayCarbon = $at->copy()->subDay()->startOfDay();
+        $yesterday = $yesterdayCarbon->format('Y-m-d');
+
+        $prev = $this->resolveShiftForDate($yesterday);
+        $prevSchedule = $prev['schedule'] ?? null;
+
+        if (is_array($prevSchedule) && !empty($prevSchedule['is_overnight']) && !empty($prevSchedule['end_time'])) {
+            $prevShiftEnd = Carbon::parse($today . ' ' . $prevSchedule['end_time']);
+
+            if ($at->lessThan($prevShiftEnd) && $this->isWorkDayForOvernightContext($yesterdayCarbon)) {
+                $prevAttendance = $this->findAttendanceForDate($yesterday);
+
+                // Masih dianggap konteks shift kemarin jika belum check-in sama sekali,
+                // atau masih aktif (status present dan belum check-out).
+                $prevStillOpen = !$prevAttendance
+                    || ($prevAttendance->status === 'present' && !$prevAttendance->check_out);
+
+                if ($prevStillOpen) {
+                    return ['date' => $yesterday, 'shift_info' => $prev];
+                }
+            }
+        }
+
+        return ['date' => $today, 'shift_info' => null];
+    }
+
+    protected function findAttendanceForDate(string $date): ?Attendance
+    {
+        return Attendance::where('worker_id', $this->id)
+            ->whereDate('attendance_date', $date)
+            ->first();
+    }
+
+    /**
+     * Pastikan tanggal kemarin benar-benar hari kerja (bukan off-day, libur nasional,
+     * cuti disetujui, atau perjalanan dinas disetujui).
+     */
+    protected function isWorkDayForOvernightContext(Carbon $date): bool
+    {
+        if ($this->isOffDay($date)) {
+            return false;
+        }
+
+        $dateStr = $date->format('Y-m-d');
+
+        $isHoliday = Holiday::where('is_national', true)
+            ->whereDate('date', $dateStr)
+            ->exists();
+        if ($isHoliday) {
+            $deptRequires = (bool) ($this->department?->requires_holiday_attendance ?? false);
+            if (!$deptRequires) {
+                return false;
+            }
+        }
+
+        $onLeave = LeaveRequest::where('worker_id', $this->id)
+            ->where('status', 'approved')
+            ->whereDate('start_date', '<=', $dateStr)
+            ->whereDate('end_date', '>=', $dateStr)
+            ->exists();
+        if ($onLeave) {
+            return false;
+        }
+
+        $onTrip = BusinessTrip::where('worker_id', $this->id)
+            ->where('status', 'approved')
+            ->whereDate('start_date', '<=', $dateStr)
+            ->whereDate('end_date', '>=', $dateStr)
+            ->exists();
+        if ($onTrip) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

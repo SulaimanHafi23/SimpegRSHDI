@@ -26,7 +26,8 @@ class WorkersTemplateExport implements FromArray, WithHeadings, WithStyles, Shou
                 'Staff',
                 'Kontrak',
                 '01/01/2024',
-                'password123'
+                'password123',
+                '101',
             ],
             [
                 '123457',
@@ -41,7 +42,8 @@ class WorkersTemplateExport implements FromArray, WithHeadings, WithStyles, Shou
                 'Staff',
                 'Tetap',
                 '15/03/2023',
-                'password123'
+                'password123',
+                '102',
             ],
         ];
     }
@@ -61,7 +63,8 @@ class WorkersTemplateExport implements FromArray, WithHeadings, WithStyles, Shou
             'Jabatan',
             'Status Kepegawaian',
             'Tanggal Bergabung',
-            'Password',
+            'Kata Sandi',
+            'PIN Mesin',
         ];
     }
 

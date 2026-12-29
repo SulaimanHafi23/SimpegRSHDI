@@ -41,8 +41,13 @@ class WorkersImport implements ToModel, WithHeadingRow, WithValidation, SkipsEmp
 
             return DB::transaction(function () use ($row, $department, $gender, $religion) {
                 // Create worker first
+                $devicePin = isset($row['pin_mesin']) && trim((string) $row['pin_mesin']) !== ''
+                    ? trim((string) $row['pin_mesin'])
+                    : null;
+
                 $worker = Worker::create([
                     'nip' => $row['nip'],
+                    'device_pin' => $devicePin,
                     'name' => $row['nama_lengkap'],
                     'email' => $row['email'],
                     'phone_number' => $row['nomor_telepon'] ?? null,
@@ -61,7 +66,7 @@ class WorkersImport implements ToModel, WithHeadingRow, WithValidation, SkipsEmp
                     'worker_id' => $worker->id,
                     'email' => $row['email'],
                     'username' => $row['nip'],
-                    'password' => Hash::make($row['password'] ?? 'password123'),
+                    'password' => Hash::make($row['kata_sandi'] ?? $row['password'] ?? 'password123'),
                     'is_active' => true,
                 ]);
 
@@ -73,7 +78,7 @@ class WorkersImport implements ToModel, WithHeadingRow, WithValidation, SkipsEmp
                 return $worker;
             });
         } catch (\Exception $e) {
-            $this->errors[] = "Error pada baris NIP {$row['nip']}: " . $e->getMessage();
+            $this->errors[] = "Kesalahan pada baris NIP {$row['nip']}: " . $e->getMessage();
             return null;
         }
     }
@@ -82,8 +87,18 @@ class WorkersImport implements ToModel, WithHeadingRow, WithValidation, SkipsEmp
     {
         return [
             'nip' => 'required|string|max:50',
-            'nama_lengkap' => 'required|string|max:255',
+            'pin_mesin' => 'nullable|string|max:32',
+            'nama_lengkap' => 'required|string|max:255|no_digits',
             'email' => 'required|email|max:255',
+            'nomor_telepon' => 'nullable|string|max:20|phone_number_chars',
+        ];
+    }
+
+    public function customValidationMessages(): array
+    {
+        return [
+            'nama_lengkap.no_digits' => 'Nama lengkap tidak boleh mengandung angka.',
+            'nomor_telepon.phone_number_chars' => 'Nomor telepon hanya boleh berisi angka, spasi, dan simbol + - ( ).',
         ];
     }
 

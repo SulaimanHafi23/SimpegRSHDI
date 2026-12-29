@@ -54,4 +54,28 @@ return [
 
         // Swap request expiration (hours)
         'request_expiration_hours' => env('SHIFT_SWAP_EXPIRATION_HOURS', 72),
-    ],];
+    ],
+
+    // ========== MESIN ABSENSI ADMS (ZKTeco / Solution X901-S) ==========
+    'adms' => [
+        // Offset zona waktu yang dikirim saat handshake mesin (8 = WITA / Asia/Makassar)
+        'timezone_offset' => (int) env('ADMS_TIMEZONE_OFFSET', 8),
+
+        // Jeda minimal (menit) agar scan berulang dalam waktu singkat dianggap duplikat, bukan check-out
+        'duplicate_debounce_minutes' => (int) env('ADMS_DUPLICATE_DEBOUNCE_MINUTES', 5),
+
+        // Jika true, mesin baru yang menghubungi /iclock/cdata otomatis dicatat dalam status NONAKTIF
+        // (Admin tetap harus mengaktifkan secara manual sebelum log absensinya diproses)
+        'auto_register_inactive' => (bool) env('ADMS_AUTO_REGISTER_INACTIVE', true),
+
+        // Jika true, scan pada hari libur/cuti ditolak dan tidak membuat record absensi
+        'reject_offday_punch' => (bool) env('ADMS_REJECT_OFFDAY_PUNCH', false),
+
+        // Interval polling mesin (detik) saat handshake ADMS
+        'delay_seconds' => (int) env('ADMS_DELAY_SECONDS', 10),
+        'error_delay_seconds' => (int) env('ADMS_ERROR_DELAY_SECONDS', 30),
+
+        // Batas waktu (menit) mesin dianggap online berdasarkan last_seen_at
+        'online_threshold_minutes' => (int) env('ADMS_ONLINE_THRESHOLD_MINUTES', 5),
+    ],
+];

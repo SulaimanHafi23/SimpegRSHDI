@@ -23,9 +23,14 @@ class Attendance extends Model
         'distance_check_out',
         'check_in_by_admin',
         'check_in_admin_id',
+        'check_in_device_id',
+        'check_in_verify_mode',
         'check_out_by_admin',
         'check_out_admin_id',
+        'check_out_device_id',
+        'check_out_verify_mode',
         'status',
+        'source',
         'is_late',
         'late_minutes',
         'is_early_leave',
@@ -65,6 +70,16 @@ class Attendance extends Model
     public function checkOutAdmin(): BelongsTo
     {
         return $this->belongsTo(User::class, 'check_out_admin_id')->withTrashed();
+    }
+
+    public function checkInDevice(): BelongsTo
+    {
+        return $this->belongsTo(AttendanceDevice::class, 'check_in_device_id')->withTrashed();
+    }
+
+    public function checkOutDevice(): BelongsTo
+    {
+        return $this->belongsTo(AttendanceDevice::class, 'check_out_device_id')->withTrashed();
     }
 
     public function photos(): HasMany

@@ -19,6 +19,8 @@ use App\Http\Controllers\Worker\WorkerController;
 
 // ========== ATTENDANCE CONTROLLER ==========
 use App\Http\Controllers\Attendance\AttendanceController;
+use App\Http\Controllers\Adms\IclockController;
+use App\Http\Controllers\Admin\AttendanceDeviceController;
 
 // ========== SCHEDULE CONTROLLER ==========
 use App\Http\Controllers\WorkerShift\WorkerShiftController;
@@ -68,25 +70,29 @@ Route::get('/', function () {
     if (Auth::check()) {
         $user = Auth::user();
 
-        // Route based on first available dashboard permission
-        if ($user->can('dashboard.manager')) {
-            return redirect()->route('manager.dashboard');
-        }
-
-        if ($user->can('dashboard.hr')) {
-            return redirect()->route('hr.dashboard');
+        if (!$user->is_active) {
+            Auth::logout();
+            return redirect()->route('login')
+                ->withErrors(['login' => 'Akun Anda tidak aktif. Silakan hubungi administrator.']);
         }
 
         if ($user->can('dashboard.admin')) {
             return redirect()->route('admin.dashboard');
         }
 
-        if ($user->can('dashboard.employee')) {
+        if ($user->can('dashboard.hr')) {
+            return redirect()->route('hr.dashboard');
+        }
+
+        if ($user->can('dashboard.manager')) {
+            return redirect()->route('manager.dashboard');
+        }
+
+        if ($user->can('dashboard.employee') && $user->worker) {
             return redirect()->route('employee.dashboard');
         }
 
-        // Default fallback
-        return redirect()->route('employee.dashboard');
+        return redirect()->route('profile.show');
     }
     return view('welcome');
 })->name('home');
@@ -165,7 +171,7 @@ Route::get('/storage/{path}', function (string $path) {
 })->where('path', '.*')->name('storage.fallback');
 
 // ========== AUTHENTICATED ROUTES ==========
-Route::middleware(['auth', 'redirect_role'])->group(function () {
+Route::middleware(['auth', 'active', 'redirect_role'])->group(function () {
 
     // ========== DASHBOARDS ==========
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->middleware('permission:dashboard.admin')->name('admin.dashboard');
@@ -313,13 +319,14 @@ Route::middleware(['auth', 'redirect_role'])->group(function () {
             Route::post('/{id}/approve', [LeaveRequestController::class, 'approvalApprove'])->name('approve');
             Route::post('/{id}/reject', [LeaveRequestController::class, 'approvalReject'])->name('reject');
         });
-        // Document Approvals
-        Route::prefix('documents')->name('documents.')->group(function () {
-            Route::get('/', [DocumentApprovalController::class, 'index'])->name('index');
-            Route::get('/{id}', [DocumentApprovalController::class, 'show'])->name('show');
-            Route::post('/{id}/verify', [DocumentApprovalController::class, 'verify'])->name('verify');
-            Route::post('/{id}/reject', [DocumentApprovalController::class, 'reject'])->name('reject');
-        });
+    });
+
+    // Document Approvals (separate - uses worker-document.manage permission)
+    Route::prefix('approvals/documents')->name('approvals.documents.')->middleware('permission:worker-document.manage')->group(function () {
+        Route::get('/', [DocumentApprovalController::class, 'index'])->name('index');
+        Route::get('/{id}', [DocumentApprovalController::class, 'show'])->name('show');
+        Route::post('/{id}/verify', [DocumentApprovalController::class, 'verify'])->name('verify');
+        Route::post('/{id}/reject', [DocumentApprovalController::class, 'reject'])->name('reject');
     });
 
     // Business Trip Approvals (separate - needs business-trip.approve permission)
@@ -410,6 +417,10 @@ Route::middleware(['auth', 'redirect_role'])->group(function () {
         // Index default tetap bisa untuk legacy
         Route::get('/', [AttendanceController::class, 'index'])->name('index');
         Route::get('/create', [AttendanceController::class, 'create'])->name('create');
+        Route::post('/', [AttendanceController::class, 'checkIn'])->name('store');
+        Route::get('/report/daily', [AttendanceController::class, 'dailyReport'])->name('report.daily');
+        Route::get('/report/monthly', [AttendanceController::class, 'monthlyReport'])->name('report.monthly');
+        Route::get('/export', [AttendanceController::class, 'export'])->name('export');
         // Admin check-in/check-out untuk worker tertentu
         Route::get('/{worker}/check-in', [AttendanceController::class, 'checkInForm'])->name('check-in-form');
         Route::post('/{worker}/check-in', [AttendanceController::class, 'checkIn'])->name('check-in');
@@ -417,13 +428,10 @@ Route::middleware(['auth', 'redirect_role'])->group(function () {
         Route::post('/{worker}/check-out', [AttendanceController::class, 'checkOut'])->name('check-out');
         Route::get('/{id}', [AttendanceController::class, 'show'])->name('show');
         Route::delete('/{id}', [AttendanceController::class, 'destroy'])->name('destroy');
-        Route::get('/report/daily', [AttendanceController::class, 'dailyReport'])->name('report.daily');
-        Route::get('/report/monthly', [AttendanceController::class, 'monthlyReport'])->name('report.monthly');
-        Route::get('/export', [AttendanceController::class, 'export'])->name('export');
     });
 
     // ========== WORKER SHIFT MANAGEMENT ==========
-    Route::prefix('worker-shifts')->name('admin.worker-shifts.')->group(function () {
+    Route::prefix('worker-shifts')->name('admin.worker-shifts.')->middleware('permission:schedule.manage')->group(function () {
         Route::get('/', [WorkerShiftController::class, 'index'])->name('index');
         Route::get('/create', [WorkerShiftController::class, 'create'])->name('create');
         Route::post('/', [WorkerShiftController::class, 'store'])->name('store');
@@ -438,15 +446,12 @@ Route::middleware(['auth', 'redirect_role'])->group(function () {
     });
 
     // ========== SHIFT OVERRIDE MANAGEMENT ==========
-    Route::prefix('shift-overrides')->name('admin.shift-overrides.')->group(function () {
+    Route::prefix('shift-overrides')->name('admin.shift-overrides.')->middleware('permission:schedule.manage')->group(function () {
         Route::get('/', [ShiftOverrideController::class, 'index'])->name('index');
         Route::get('/create', [ShiftOverrideController::class, 'create'])->name('create');
         Route::post('/', [ShiftOverrideController::class, 'store'])->name('store');
-        Route::get('/{id}', [ShiftOverrideController::class, 'show'])->name('show');
-        Route::get('/{id}/edit', [ShiftOverrideController::class, 'edit'])->name('edit');
-        Route::put('/{id}', [ShiftOverrideController::class, 'update'])->name('update');
-        Route::delete('/{id}', [ShiftOverrideController::class, 'destroy'])->name('destroy');
         Route::post('/bulk-create', [ShiftOverrideController::class, 'bulkCreate'])->name('bulk-create');
+        Route::delete('/{id}', [ShiftOverrideController::class, 'destroy'])->name('destroy');
     });
 
     // ========== LEAVE REQUEST MANAGEMENT ==========
@@ -464,7 +469,7 @@ Route::middleware(['auth', 'redirect_role'])->group(function () {
     });
 
     // ========== WORKER DOCUMENT MANAGEMENT ==========
-    Route::prefix('worker-documents')->name('admin.worker-documents.')->group(function () {
+    Route::prefix('worker-documents')->name('admin.worker-documents.')->middleware('permission:worker-document.manage')->group(function () {
         Route::get('/', [WorkerDocumentController::class, 'index'])->name('index');
         Route::get('/create', [WorkerDocumentController::class, 'create'])->name('create');
         Route::post('/', [WorkerDocumentController::class, 'store'])->name('store');
@@ -483,21 +488,32 @@ Route::middleware(['auth', 'redirect_role'])->group(function () {
     });
 
     // ========== MASTER DATA MANAGEMENT ==========
-    Route::prefix('master')->name('admin.master.')->middleware('permission:master.manage')->group(function () {
+    Route::prefix('master')->name('admin.master.')->group(function () {
 
         // Departments (Pengganti Positions)
-        Route::resource('departments', DepartmentController::class);
+        Route::middleware('permission:master.manage|department.manage')->group(function () {
+            Route::resource('departments', DepartmentController::class);
+        });
 
         // Shifts
-        Route::resource('shifts', ShiftController::class);
+        Route::middleware('permission:master.manage|shift.manage')->group(function () {
+            Route::resource('shifts', ShiftController::class);
+        });
 
         // Document Types
-        Route::resource('document-types', DocumentTypeController::class);
-    // Department <-> Document Type mappings
-    Route::resource('department-document-types', DepartmentDocumentTypeController::class);
+        Route::middleware('permission:master.manage|document-type.manage')->group(function () {
+            Route::resource('document-types', DocumentTypeController::class);
+        });
+
+        // Department <-> Document Type mappings
+        Route::middleware('permission:master.manage|department-document-type.manage')->group(function () {
+            Route::resource('department-document-types', DepartmentDocumentTypeController::class);
+        });
 
         // Leave Types
-        Route::resource('leave-types', LeaveTypeController::class);
+        Route::middleware('permission:master.manage|leave-type.manage')->group(function () {
+            Route::resource('leave-types', LeaveTypeController::class);
+        });
     });
 
     // ========== HOLIDAYS MANAGEMENT ==========
@@ -519,6 +535,31 @@ Route::middleware(['auth', 'redirect_role'])->group(function () {
         Route::get('/', [AuditLogController::class, 'index'])->name('index');
         Route::get('/{id}', [AuditLogController::class, 'show'])->name('show');
     });
+
+    // ========== MESIN ABSENSI (ADMS / ZKTeco / Solution X901-S) ==========
+    Route::prefix('attendance-devices')->name('admin.attendance-devices.')->middleware('permission:attendance.manage')->group(function () {
+        Route::get('/', [AttendanceDeviceController::class, 'index'])->name('index');
+        Route::post('/', [AttendanceDeviceController::class, 'store'])->name('store');
+        Route::get('/logs', [AttendanceDeviceController::class, 'logs'])->name('logs');
+        Route::post('/logs/reprocess', [AttendanceDeviceController::class, 'reprocess'])->name('logs.reprocess');
+        Route::post('/generate-pins', [AttendanceDeviceController::class, 'generatePins'])->name('generate-pins');
+        Route::post('/simulate', [AttendanceDeviceController::class, 'simulate'])->name('simulate');
+        Route::put('/{id}', [AttendanceDeviceController::class, 'update'])->name('update');
+        Route::patch('/{id}/toggle', [AttendanceDeviceController::class, 'toggle'])->name('toggle');
+        Route::delete('/{id}', [AttendanceDeviceController::class, 'destroy'])->name('destroy');
+    });
+});
+
+// ========== ADMS PUSH PROTOCOL (ZKTeco / Solution X901-S) ==========
+Route::prefix('iclock')->name('adms.iclock.')->group(function () {
+    Route::get('/cdata', [IclockController::class, 'handshake'])->name('handshake');
+    Route::get('/cdata.aspx', [IclockController::class, 'handshake'])->name('handshake.aspx');
+    Route::post('/cdata', [IclockController::class, 'receive'])->name('receive');
+    Route::post('/cdata.aspx', [IclockController::class, 'receive'])->name('receive.aspx');
+    Route::get('/getrequest', [IclockController::class, 'getRequest'])->name('getrequest');
+    Route::get('/getrequest.aspx', [IclockController::class, 'getRequest'])->name('getrequest.aspx');
+    Route::post('/devicecmd', [IclockController::class, 'deviceCmd'])->name('devicecmd');
+    Route::post('/devicecmd.aspx', [IclockController::class, 'deviceCmd'])->name('devicecmd.aspx');
 });
 
 // ========== API ROUTES ==========
